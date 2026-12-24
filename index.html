@@ -101,13 +101,8 @@ const P = [
 const H = { 2: ['19:00'], 4: ['19:00'], 6: ['19:00'], 0: ['09:00', '17:00'] };
 
 // Claves de autenticación por rol (configurables desde Equipo / Backend sin romper compatibilidad)
-const DEFAULT_PASSWORDS = {
-  admin: 'admin2027',
-  vice: 'admin2027',
-  gen: '1234',
-  lider: '1234',
-  aux: ''
-};
+const DEFAULT_PASSWORDS = {};
+let clave = '';
 
 // Lista limpia de auxiliares sin duplicados ambiguos (conservando nombres completos únicos)
 const AUXILIARES = [
@@ -500,34 +495,40 @@ const updateNotifBadge = () => {
   el.textContent = String(unreadNotifsForMe().length);
 };
 
-const syncRemote = async () => {
-  if (!sb) {
-    setStatus('Modo local (sin conexión a Supabase)');
-    updateNotifBadge();
+let rev = null;
+let vacia = false;
+let queue = Promise.resolve();
+
+const pushRemote = async () => {
+  if (me < 0) return;
+  if (!sb || !rev) {
+    setStatus('No se guardó en la nube (sin conexión)');
     return;
   }
   isSyncing = true;
   setStatus('Guardando en la nube...');
   try {
-    const { error } = await sb.from('decom_state').upsert({
-      id: 'main',
-      data: S,
-      updated_at: new Date().toISOString()
-    });
+    const { data, error } = await sb.rpc('decom_guardar', { nombre: S.p[me].n, clave, nuevo: S, rev });
     if (error) {
       console.error('Supabase save error:', error);
-      setStatus('Error al guardar en la nube (guardado local)');
+      setStatus('Error: no se guardó en la nube');
+    } else if (!data) {
+      await loadRemote();
+      showToast('No se guardó tu cambio', 'Alguien más guardó antes. Ya cargamos lo nuevo: repítelo.', 'w');
     } else {
-      setStatus('Sincronizado con la nube · Tiempo real activo');
+      rev = data;
+      setStatus('Sincronizado con la nube');
     }
   } catch (err) {
     console.error('Supabase network error:', err);
-    setStatus('Sin internet (guardado local)');
+    setStatus('Sin internet: no se guardó en la nube');
   } finally {
     isSyncing = false;
     updateNotifBadge();
   }
 };
+
+const syncRemote = () => (queue = queue.then(pushRemote));
 
 const save = async ({ skipDraw = false, skipRemote = false } = {}) => {
   refreshDates();
@@ -541,6 +542,7 @@ const save = async ({ skipDraw = false, skipRemote = false } = {}) => {
 
 const applyRemoteState = remoteData => {
   if (!remoteData || typeof remoteData !== 'object' || !Object.keys(remoteData).length) return;
+  const yo = me >= 0 ? S.p[me].n : null;
   const prevNotifIds = new Set((S.notifs || []).map(n => n.id));
   S = {
     ...defaultState(),
@@ -555,7 +557,7 @@ const applyRemoteState = remoteData => {
     backend: { ...S.backend, ...(remoteData.backend && typeof remoteData.backend === 'object' ? remoteData.backend : {}) },
     redesLider: remoteData.redesLider || ''
   };
-  if (me >= S.p.length) me = -1;
+  me = yo ? S.p.findIndex(p => p.n === yo) : -1;
   refreshDates();
   try {
     localStorage.decom_aux_only_v2 = JSON.stringify(S);
@@ -582,6 +584,7 @@ const subscribeRealtime = () => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'decom_state', filter: 'id=eq.main' }, payload => {
         if (isSyncing) return;
         const nextData = payload?.new?.data;
+        if (nextData) rev = payload.new.updated_at;
         if (nextData) applyRemoteState(nextData);
       })
       .subscribe(status => {
@@ -602,13 +605,15 @@ const loadRemote = async () => {
   }
   setStatus('Sincronizando datos...');
   try {
-    const { data, error } = await sb.from('decom_state').select('data').eq('id', 'main').maybeSingle();
+    const { data, error } = await sb.from('decom_state').select('data,updated_at').eq('id', 'main').maybeSingle();
+    if (!error && data) rev = data.updated_at;
     if (!error && data?.data && typeof data.data === 'object' && Object.keys(data.data).length) {
       applyRemoteState(data.data);
       setStatus('Sincronizado con la nube · Tiempo real activo');
       subscribeRealtime();
     } else if (!error && (!data?.data || !Object.keys(data.data).length)) {
-      await syncRemote();
+      vacia = true;
+      setStatus('Conectado. Entra como Administrador general para cargar el equipo.');
       subscribeRealtime();
     } else if (error) {
       console.error('Supabase load error:', error);
@@ -1026,11 +1031,11 @@ const openBackendModal = () => {
            <h3>Claves de acceso por rol</h3>
            <div class="row" style="margin-bottom:8px">
              <label style="flex:1">Admin / Vice</label>
-             <input type="text" id="cfgPassAdmin" value="${esc(S.passwords?.admin || 'admin2027')}" style="flex:1">
+             <input type="text" id="cfgPassAdmin" value="" placeholder="Nueva clave" style="flex:1">
            </div>
            <div class="row">
              <label style="flex:1">Líder general / Líder de área</label>
-             <input type="text" id="cfgPassLider" value="${esc(S.passwords?.lider || '1234')}" style="flex:1">
+             <input type="text" id="cfgPassLider" value="" placeholder="Nueva clave" style="flex:1">
            </div>`
         : '<p><small>Inicia sesión como Administrador o Vicepresidente para editar el backend y las claves.</small></p>'
     }
@@ -1073,8 +1078,15 @@ $('modalBackdrop').addEventListener('click', e => {
     };
     const pAdmin = ($('cfgPassAdmin')?.value || '').trim();
     const pLider = ($('cfgPassLider')?.value || '').trim();
-    if (pAdmin) { S.passwords.admin = pAdmin; S.passwords.vice = pAdmin; }
-    if (pLider) { S.passwords.lider = pLider; S.passwords.gen = pLider; }
+    const yoN = S.p[me].n, mia = clave;
+    (async () => {
+      for (const [tipo, nueva] of [['lider', pLider], ['admin', pAdmin]]) {
+        if (!nueva) continue;
+        const { data } = await sb.rpc('decom_cambiar_clave', { nombre: yoN, clave: mia, tipo, nueva });
+        if (data === true && tipo === 'admin') clave = nueva;
+        showToast('Claves', data === true ? 'Clave actualizada.' : 'No se cambió (mínimo 4 caracteres).', data === true ? 'ok' : 'err');
+      }
+    })();
     save();
     closeModal();
     showToast('Configuración guardada', 'Ajustes de backend y claves actualizados.', 'ok');
@@ -1116,19 +1128,24 @@ document.addEventListener('click', async e => {
       return;
     }
     const i = S.p.indexOf(m[0]);
-    const role = S.p[i].r;
-    const expectedPass = role === 'aux'
-      ? ''
-      : (S.passwords?.[role] ?? DEFAULT_PASSWORDS[role] ?? '');
-    const enteredPass = ($('lc')?.value || '');
-    if (i < 0 || (expectedPass && enteredPass !== expectedPass)) {
+    const role = S.p[i]?.r;
+    const escrita = ($('lc')?.value || '');
+    let ok = false;
+    if (i >= 0 && sb) {
+      const { data, error } = await sb.rpc('decom_login', { nombre: S.p[i].n, clave: escrita });
+      if (error) { if ($('le')) $('le').textContent = 'No hay conexión con la base de datos.'; return; }
+      ok = data === true;
+    }
+    if (!ok) {
       if ($('le')) $('le').textContent = 'Nombre o contraseña incorrectos.';
       return;
     }
+    clave = escrita;
     me = i;
     tab = 'Mis turnos';
     if ($('le')) $('le').textContent = '';
     draw();
+    if (vacia) { vacia = false; save({ skipDraw: true }); }
     // Solicitar permiso de notificación al entrar si aún está en default
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission().then(perm => {
