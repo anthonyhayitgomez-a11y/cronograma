@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
 <title>DECOM</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a2a7a">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta content="Cronograma de turnos para el Departamento de Comunicaciones de la iglesia. Permite ver turnos, pedir cambios, aprobarlos, armar el calendario y recibir notificaciones al celular." name="description">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +24,7 @@ h1{margin:0;font-size:3rem;font-weight:800;letter-spacing:.06em;line-height:1.1}
 .top-actions{position:absolute;top:14px;right:14px;display:flex;gap:8px;align-items:center}
 .top-btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);padding:7px 11px;border-radius:10px;font:600 12px/1.2 Sora,sans-serif;cursor:pointer}
 .top-btn:hover{background:rgba(255,255,255,.25)}
-main{max-width:680px;margin:-28px auto 0;padding:0 16px 44px}
+main{max-width:680px;margin:14px auto 0;padding:0 16px 44px}
 select,button,input,a.b{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);max-width:100%;text-decoration:none}
 input[type=checkbox]{width:auto;padding:0;accent-color:var(--ac)}
 button,a.b{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -506,6 +509,8 @@ const pushRemote = async () => {
     return;
   }
   isSyncing = true;
+  S.p.forEach(p => { p.phone = ''; });
+  (S.notifs || []).forEach(n => { delete n.waUrl; });
   setStatus('Guardando en la nube...');
   try {
     const { data, error } = await sb.rpc('decom_guardar', { nombre: S.p[me].n, clave, nuevo: S, rev });
@@ -908,7 +913,6 @@ function draw() {
       <h2>Agregar persona al equipo</h2>
       <div class="row">
         <input id="nn" placeholder="Nombre completo">
-        <input id="nphone" type="tel" placeholder="Celular (ej. 3001234567)">
         <select id="na" aria-label="Área (solo para líderes)">
           <option value="-1">Sin área fija</option>
           ${A.map((a, i) => `<option value="${i}">${esc(a)}</option>`).join('')}
@@ -930,11 +934,9 @@ function draw() {
         return `<div class="calrow" style="flex-wrap:wrap">
           <div>
             <strong>${esc(p.n)}</strong><br>
-            <small>${esc(roleLabel(p))}${p.phone ? ' · 📱 ' + esc(p.phone) : ' · Sin celular'}${p.pushEnabled ? ' · 🔔 Activo' : ''}</small>
+            <small>${esc(roleLabel(p))}${p.pushEnabled ? ' · 🔔 Activo' : ''}</small>
           </div>
           <div class="row">
-            <input type="tel" data-phone-idx="${realIdx}" value="${esc(p.phone || '')}" placeholder="Celular" style="width:145px">
-            <button data-save-phone="${realIdx}">Guardar cel</button>
             ${['admin', 'vice'].includes(u.r) && realIdx !== me ? `<button data-del="${realIdx}">Eliminar</button>` : ''}
           </div>
         </div>`;
@@ -1019,11 +1021,6 @@ const openBackendModal = () => {
 
     <label for="cfgVapidKey">Clave pública VAPID Web Push (opcional)</label>
     <input type="text" id="cfgVapidKey" value="${esc(S.backend?.vapidPublicKey || '')}" placeholder="BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" style="width:100%;margin:6px 0 10px" ${canEdit ? '' : 'disabled'}>
-
-    <label class="row" style="margin:8px 0">
-      <input type="checkbox" id="cfgWaLink" ${S.backend?.autoWhatsAppLink !== false ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
-      <span>Generar enlace directo de WhatsApp cuando el integrante tenga celular registrado</span>
-    </label>
 
     ${
       canEdit
@@ -1405,6 +1402,7 @@ $('v').addEventListener('input', e => {
 
 draw();
 loadRemote();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
