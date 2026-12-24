@@ -4,35 +4,69 @@
 <meta charset="UTF-8">
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
 <title>DECOM</title>
-<meta content="Cronograma de turnos para el Departamento de Comunicaciones de la iglesia. Permite ver turnos, pedir cambios, aprobarlos y armar el calendario según el rol." name="description">
+<meta content="Cronograma de turnos para el Departamento de Comunicaciones de la iglesia. Permite ver turnos, pedir cambios, aprobarlos, armar el calendario y recibir notificaciones al celular." name="description">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{color-scheme:light;--bg:#f3f4fa;--card:#fff;--tx:#171c38;--mu:#5d6482;--ac:#3b3fb6;--on:#fff;--ln:#dcdfee;--warn:#8a5300;--h1:#1d1f5e;--h2:#4a45c4}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1126;--card:#1a1d3a;--tx:#eef0fb;--mu:#a9aecd;--ac:#adb0ff;--on:#12142e;--ln:#30345c;--warn:#ffc46b;--h1:#232663;--h2:#3c37a0}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f1126;--card:#1a1d3a;--tx:#eef0fb;--mu:#a9aecd;--ac:#adb0ff;--on:#12142e;--ln:#30345c;--warn:#ffc46b;--h1:#232663;--h2:#3c37a0}
+:root{color-scheme:light;--bg:#f3f4fa;--card:#fff;--tx:#171c38;--mu:#5d6482;--ac:#3b3fb6;--ac2:#eef0ff;--on:#fff;--ln:#dcdfee;--warn:#8a5300;--ok:#156d3b;--err:#a61b29;--h1:#1d1f5e;--h2:#4a45c4}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1126;--card:#1a1d3a;--tx:#eef0fb;--mu:#a9aecd;--ac:#adb0ff;--ac2:#272c59;--on:#12142e;--ln:#30345c;--warn:#ffc46b;--ok:#6ee7a0;--err:#ff8a95;--h1:#232663;--h2:#3c37a0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1126;--card:#1a1d3a;--tx:#eef0fb;--mu:#a9aecd;--ac:#adb0ff;--ac2:#272c59;--on:#12142e;--ln:#30345c;--warn:#ffc46b;--ok:#6ee7a0;--err:#ff8a95;--h1:#232663;--h2:#3c37a0}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f4fa;--card:#fff;--tx:#171c38;--mu:#5d6482;--ac:#3b3fb6;--ac2:#eef0ff;--on:#fff;--ln:#dcdfee;--warn:#8a5300;--ok:#156d3b;--err:#a61b29;--h1:#1d1f5e;--h2:#4a45c4}
 :root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}*{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Sora,system-ui,sans-serif}
-header{text-align:center;color:#fff;padding:36px 16px 56px;background:linear-gradient(160deg,var(--h1),var(--h2));border-radius:0 0 32px 32px}
-h1{margin:0;font-size:3rem;font-weight:800;letter-spacing:.06em;line-height:1.1}header p{margin:6px 0 0;opacity:.85}
-main{max-width:620px;margin:-28px auto 0;padding:0 16px 32px}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Sora,system-ui,-apple-system,sans-serif}
+header{text-align:center;color:#fff;padding:34px 16px 56px;background:linear-gradient(160deg,var(--h1),var(--h2));border-radius:0 0 32px 32px;position:relative}
+h1{margin:0;font-size:3rem;font-weight:800;letter-spacing:.06em;line-height:1.1}header p{margin:6px 0 0;opacity:.88}
+.top-actions{position:absolute;top:14px;right:14px;display:flex;gap:8px;align-items:center}
+.top-btn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);padding:7px 11px;border-radius:10px;font:600 12px/1.2 Sora,sans-serif;cursor:pointer}
+.top-btn:hover{background:rgba(255,255,255,.25)}
+main{max-width:680px;margin:-28px auto 0;padding:0 16px 44px}
 select,button,input,a.b{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);max-width:100%;text-decoration:none}
-button,a.b{cursor:pointer;font-weight:600}.on,[data-login]{background:var(--ac);color:var(--on);border-color:var(--ac)}
+input[type=checkbox]{width:auto;padding:0;accent-color:var(--ac)}
+button,a.b{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,a.b:hover{filter:brightness(.98)}
+.on,[data-login]{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.ghost{background:transparent}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}nav,#quien{justify-content:center;margin:12px 0}
-section{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:18px;margin:14px 0}
-#quien span{background:var(--card);border-radius:12px;padding:10px 14px;border:1px solid var(--ln)}
-.login{text-align:center}.login input,.login button{width:100%;margin-top:10px}
-small{color:var(--mu)}.w{color:var(--warn)}h2{font-size:1.05rem;margin:0 0 10px;text-transform:none}
-.calrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--ln)}.calrow:last-child{border-bottom:0}
-label{font-weight:600}#v select{flex:1;min-width:145px}#v input{flex:1;min-width:140px}section h2{color:var(--h1)}.login{max-width:420px;margin:auto}
-#syncStatus{text-align:center;font-size:.82rem;color:var(--mu);margin:4px 0 10px}
+nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+nav,#quien{justify-content:center;margin:12px 0}
+section{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 4px 16px rgba(15,17,38,.04)}
+#quien span{background:var(--card);border-radius:12px;padding:10px 14px;border:1px solid var(--ln);font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--ac2);color:var(--ac)}
+.login{text-align:center;max-width:440px;margin:auto}
+.login input,.login button{width:100%;margin-top:10px}
+small{color:var(--mu)}
+.w{color:var(--warn);font-weight:600}
+.ok{color:var(--ok);font-weight:600}
+.err{color:var(--err);font-weight:600}
+h2{font-size:1.06rem;margin:0 0 10px;color:var(--h1)}
+h3{font-size:.95rem;margin:14px 0 6px;color:var(--tx)}
+.calrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--ln)}
+.calrow:last-child{border-bottom:0}
+label{font-weight:600}
+#v select{flex:1;min-width:150px}
+#v input[type=text],#v input[type=date],#v input[type=time],#v input[type=tel],#v input[type=url]{flex:1;min-width:140px}
+#syncStatus{text-align:center;font-size:.82rem;color:var(--mu);margin:6px 0 10px}
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.notif-item{padding:10px 12px;border:1px solid var(--ln);border-radius:12px;margin:8px 0;background:var(--bg)}
+.notif-item.unread{border-color:var(--ac);background:var(--ac2)}
+.toast-stack{position:fixed;bottom:16px;right:16px;z-index:999;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 32px))}
+.toast{background:var(--card);color:var(--tx);border:1px solid var(--ac);border-left:5px solid var(--ac);border-radius:14px;padding:12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.18);font-size:.86rem}
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,12,28,.58);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal-backdrop.open{display:flex}
+.modal-card{background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:20px;max-width:540px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.divider{height:1px;background:var(--ln);margin:14px 0}
+.muted-box{background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:12px;font-size:.88rem}
 </style>
 </head>
 <body>
 <header>
+  <div class="top-actions">
+    <button type="button" class="top-btn" id="btnNotifPanel" title="Centro de notificaciones">🔔 <span id="notifCount">0</span></button>
+    <button type="button" class="top-btn" id="btnBackendCfg" title="Configurar servidor de notificaciones y nube">⚙️</button>
+    <button type="button" class="top-btn" id="btnTheme" title="Cambiar tema claro/oscuro">🌓</button>
+  </div>
   <h1>DECOM</h1>
   <p>Departamento de Comunicaciones</p>
 </header>
@@ -42,6 +76,12 @@ label{font-weight:600}#v select{flex:1;min-width:145px}#v input{flex:1;min-width
   <div id="syncStatus"></div>
   <div id="v"></div>
 </main>
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
 <script>
 const SB_URL = 'https://ldnbjvgahxfcolrfzqey.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkbmJqdmdhaHhmY29scmZ6cWV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMzAxMTksImV4cCI6MjExMzcwNjExOX0.UlU4icbNnO1u5nmB-PuMbXoMf2-ACbA_ZBDQfN9Rga4';
@@ -55,9 +95,41 @@ const P = [
   [1, 'Proyección'],
   [2, 'Fotografía'],
   [2, 'Historias'],
-  [2, 'Reels']
+  [2, 'Reels'],
+  [3, 'Contenido digital']
 ];
 const H = { 2: ['19:00'], 4: ['19:00'], 6: ['19:00'], 0: ['09:00', '17:00'] };
+
+// Claves de autenticación por rol (configurables desde Equipo / Backend sin romper compatibilidad)
+const DEFAULT_PASSWORDS = {
+  admin: 'admin2027',
+  vice: 'admin2027',
+  gen: '1234',
+  lider: '1234',
+  aux: ''
+};
+
+// Lista limpia de auxiliares sin duplicados ambiguos (conservando nombres completos únicos)
+const AUXILIARES = [
+  'Angely Sofia Garza',
+  'Angie Ramírez',
+  'Danna Yeraldin López',
+  'Dayli Marcela López',
+  'Erick Santiago Garza',
+  'Ginna Malver',
+  'Jany Tatiana Gamboa',
+  'Johana Ramírez',
+  'Juan David Rodríguez',
+  'Kelly Omaña',
+  'Yurani Rodríguez',
+  'Katherin Rubio',
+  'Daniel Cortez',
+  'Mileth Jahandry Contreras',
+  'Anthony Hayit Gómez',
+  'Laura Bolívar',
+  'Giselle Álvarez Velandia',
+  'Adriana Cárdenas Arias'
+];
 
 const buildBaseDates = () => {
   const list = [];
@@ -72,27 +144,32 @@ const buildBaseDates = () => {
 
 let F = buildBaseDates();
 
-const AUXILIARES = [
-  'Angely Sofia Garza', 'Angie Ramírez', 'Danna Yeraldin López', 'Dayli Marcela López',
-  'Erick Santiago Garza', 'Ginna Malver', 'Jany Tatiana Gamboa', 'Johana Ramírez',
-  'Juan David Rodríguez', 'Kelly Omaña', 'Yurani Rodríguez', 'Katherin Rubio',
-  'Daniel Cortez', 'Jahandry Contreras', 'Giselle Alvares', 'Adriana Arias',
-  'Laura Bolivar', 'Anthony Gómez', 'Mileth Jahandry Contreras', 'Anthony Hayit Gómez',
-  'Laura Bolívar', 'Giselle Álvarez Velandia', 'Adriana Cárdenas Arias'
-];
-
 const defaultState = () => {
   const st = {
-    p: [{ n: 'Administrador general', r: 'admin', a: -1 }, ...AUXILIARES.map(n => ({ n, r: 'aux', a: -1 }))],
+    p: [
+      { n: 'Administrador general', r: 'admin', a: -1, phone: '', pushEnabled: false, pushSub: null },
+      ...AUXILIARES.map(n => ({ n, r: 'aux', a: -1, phone: '', pushEnabled: false, pushSub: null }))
+    ],
     t: {},
     q: [],
     customDates: [],
     cargos: {},
     redesLider: '',
+    notifs: [], // { id, to, from, title, body, createdAt, readBy: [], kind, slotKey }
+    passwords: { ...DEFAULT_PASSWORDS },
+    backend: {
+      webhookUrl: '', // Endpoint HTTP/Supabase Edge Function/Make/n8n/Twilio/WebPush relay
+      webhookSecret: '',
+      vapidPublicKey: '', // Opcional para suscripción Web Push real en navegador/PWA
+      autoWhatsAppLink: true
+    },
     migratedSocial: 1
   };
   buildBaseDates().forEach(f => P.forEach(([a], s) => {
-    if (a !== 0 || new Date(f).getDay() === 0) st.t[f + '|' + s] = '';
+    const day = new Date(f + ':00').getDay();
+    if ((a !== 0 || day === 0) && (a !== 3 || day === 0)) {
+      st.t[f + '|' + s] = '';
+    }
   }));
   return st;
 };
@@ -102,16 +179,51 @@ const refreshDates = () => {
   F = Array.from(merged).sort();
 };
 
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Aplicar tema inicial
+(() => {
+  const savedTheme = localStorage.getItem('decom_theme');
+  if (savedTheme === 'dark' || savedTheme === 'light') {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  }
+})();
+
 let S;
-try { S = JSON.parse(localStorage.decom_aux_only_v2); } catch (e) {}
+try {
+  S = JSON.parse(localStorage.decom_aux_only_v2);
+} catch (e) {}
 if (!S || typeof S !== 'object') S = defaultState();
-S = { ...defaultState(), ...S };
-S.p = Array.isArray(S.p) && S.p.length ? S.p : defaultState().p;
-S.t = S.t && typeof S.t === 'object' ? S.t : {};
-S.q = Array.isArray(S.q) ? S.q : [];
-S.customDates = Array.isArray(S.customDates) ? S.customDates : [];
-S.cargos = S.cargos && typeof S.cargos === 'object' ? S.cargos : {};
-S.redesLider = S.redesLider || '';
+
+S = {
+  ...defaultState(),
+  ...S,
+  p: Array.isArray(S.p) && S.p.length ? S.p : defaultState().p,
+  t: S.t && typeof S.t === 'object' ? S.t : {},
+  q: Array.isArray(S.q) ? S.q : [],
+  customDates: Array.isArray(S.customDates) ? S.customDates : [],
+  cargos: S.cargos && typeof S.cargos === 'object' ? S.cargos : {},
+  notifs: Array.isArray(S.notifs) ? S.notifs : [],
+  passwords: { ...DEFAULT_PASSWORDS, ...(S.passwords && typeof S.passwords === 'object' ? S.passwords : {}) },
+  backend: { ...defaultState().backend, ...(S.backend && typeof S.backend === 'object' ? S.backend : {}) },
+  redesLider: S.redesLider || ''
+};
+
+// Normalizar estructura de cada persona
+S.p = S.p.map(person => ({
+  n: String(person.n || '').trim(),
+  r: person.r || 'aux',
+  a: typeof person.a === 'number' ? person.a : -1,
+  phone: String(person.phone || '').trim(),
+  pushEnabled: Boolean(person.pushEnabled),
+  pushSub: person.pushSub || null
+})).filter(person => person.n);
+
+if (!S.p.some(person => person.r === 'admin')) {
+  S.p.unshift({ n: 'Administrador general', r: 'admin', a: -1, phone: '', pushEnabled: false, pushSub: null });
+}
 
 if (!S.migratedSocial) {
   const nt = {};
@@ -128,12 +240,26 @@ if (!S.migratedSocial) {
 
 refreshDates();
 
-const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-let me = -1, tab = 'Mis turnos';
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let me = -1;
+let tab = 'Mis turnos';
+let filterArea = 'all';
+let filterQuery = '';
+let isSyncing = false;
+let realtimeChannel = null;
+
+// Parseo seguro de fecha en hora Colombia (-05:00)
+const parseBogotaDate = f => {
+  if (!f) return new Date(NaN);
+  const clean = f.length === 16 ? f + ':00' : f;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(clean)) {
+    return new Date(clean + '-05:00');
+  }
+  return new Date(clean);
+};
+
 const fecha = f => {
-  const dt = new Date(f.length === 16 ? f + ':00' : f);
+  const dt = parseBogotaDate(f);
+  if (isNaN(dt.getTime())) return String(f);
   return dt.toLocaleString('es-CO', {
     timeZone: 'America/Bogota',
     weekday: 'long',
@@ -143,10 +269,244 @@ const fecha = f => {
     minute: '2-digit'
   });
 };
-const setStatus = txt => { const el = $('syncStatus'); if (el) el.textContent = txt; };
+
+const setStatus = txt => {
+  const el = $('syncStatus');
+  if (el) el.textContent = txt;
+};
+
+const showToast = (title, body, type = 'info') => {
+  const stack = $('toastStack');
+  if (!stack) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.borderLeftColor = type === 'err' ? 'var(--err)' : type === 'ok' ? 'var(--ok)' : 'var(--ac)';
+  el.innerHTML = `<div style="font-weight:700;margin-bottom:2px">${esc(title)}</div><div style="color:var(--mu)">${esc(body)}</div>`;
+  stack.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity .3s ease';
+    setTimeout(() => el.remove(), 320);
+  }, 5500);
+};
+
+// Convertir clave VAPID base64url a Uint8Array para PushManager
+const urlBase64ToUint8Array = base64String => {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+};
+
+// Pedir permiso de notificación nativa del celular/navegador y suscribir Web Push si hay VAPID
+const enableDevicePushForMe = async () => {
+  if (me < 0) return;
+  if (!('Notification' in window)) {
+    showToast('Notificaciones', 'Este navegador no soporta notificaciones nativas.', 'err');
+    return;
+  }
+  let perm = Notification.permission;
+  if (perm === 'default') {
+    perm = await Notification.requestPermission();
+  }
+  if (perm !== 'granted') {
+    S.p[me].pushEnabled = false;
+    save();
+    showToast('Permiso denegado', 'Activa las notificaciones en la configuración de tu celular para recibir avisos.', 'w');
+    return;
+  }
+
+  let subJson = null;
+  if ('serviceWorker' in navigator && S.backend?.vapidPublicKey) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && reg.pushManager) {
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(S.backend.vapidPublicKey.trim())
+        });
+        subJson = sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
+      }
+    } catch (err) {
+      console.warn('Web Push subscribe warning:', err);
+    }
+  }
+
+  S.p[me].pushEnabled = true;
+  if (subJson) S.p[me].pushSub = subJson;
+  save();
+  showToast('Notificaciones activadas', `Listo, ${S.p[me].n}. Recibirás alertas cuando te asignen un turno.`, 'ok');
+};
+
+// Disparar notificación nativa del dispositivo si aplica al usuario actual
+const fireNativeNotification = (title, body, tag) => {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, {
+      body,
+      tag: tag || ('decom-' + Date.now()),
+      renotify: true
+    });
+    n.onclick = () => {
+      window.focus();
+      if (me >= 0) { tab = 'Mis turnos'; draw(); }
+      n.close();
+    };
+  } catch (e) {
+    console.warn('Notification error:', e);
+  }
+};
+
+// Enviar evento al backend / webhook externo (WhatsApp Cloud API / Twilio / Make / n8n / Edge Function)
+const dispatchBackendNotification = async payload => {
+  const url = (S.backend?.webhookUrl || '').trim();
+  if (!url) return { sent: false, reason: 'no-webhook' };
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (S.backend?.webhookSecret) {
+      headers['x-decom-secret'] = S.backend.webhookSecret.trim();
+      headers['Authorization'] = 'Bearer ' + S.backend.webhookSecret.trim();
+    }
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+    return { sent: resp.ok, status: resp.status };
+  } catch (err) {
+    console.warn('Webhook delivery error:', err);
+    return { sent: false, reason: err.message || 'network-error' };
+  }
+};
+
+// Formatear número de teléfono para WhatsApp
+const formatWhatsAppUrl = (phone, message) => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  const normalized = digits.length === 10 && digits.startsWith('3') ? '57' + digits : digits;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
+};
+
+// Crear notificación cuando un líder o admin asigna o cambia un turno
+const notifyAssignment = async ({ personName, slotKey, actorName, actionText }) => {
+  if (!personName) return;
+  const [f, s] = String(slotKey || '').split('|');
+  const slotInfo = P[+s] || [-1, 'Turno'];
+  const areaName = A[slotInfo[0]] || 'General';
+  const fechaBonita = f ? fecha(f) : 'Fecha por confirmar';
+  const title = `Turno DECOM · ${slotInfo[1]}`;
+  const body = `${actorName || 'Un líder'} ${actionText || 'te asignó el turno'} de ${slotInfo[1]} (${areaName}) el ${fechaBonita}.`;
+
+  const notifItem = {
+    id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    to: personName,
+    from: actorName || 'Sistema',
+    title,
+    body,
+    slotKey,
+    createdAt: new Date().toISOString(),
+    readBy: []
+  };
+
+  S.notifs = [notifItem, ...(Array.isArray(S.notifs) ? S.notifs : [])].slice(0, 120);
+
+  const targetPerson = S.p.find(p => norm(p.n) === norm(personName));
+  const currentUser = me >= 0 ? S.p[me] : null;
+
+  // Si la persona asignada es quien tiene sesión abierta aquí, mostrar alerta nativa + toast
+  if (currentUser && norm(currentUser.n) === norm(personName)) {
+    fireNativeNotification(title, body, notifItem.id);
+    showToast(title, body, 'ok');
+  } else if (currentUser) {
+    showToast('Turno actualizado y notificado', `Aviso registrado para ${personName} (${slotInfo[1]}).`, 'ok');
+  }
+
+  // Enviar al backend webhook si está configurado
+  const backendRes = await dispatchBackendNotification({
+    event: 'turno_asignado',
+    timestamp: notifItem.createdAt,
+    recipient: {
+      name: personName,
+      phone: targetPerson?.phone || '',
+      pushSub: targetPerson?.pushSub || null
+    },
+    actor: actorName || 'Sistema',
+    turno: {
+      slotKey,
+      puesto: slotInfo[1],
+      area: areaName,
+      fechaIso: f,
+      fechaTexto: fechaBonita
+    },
+    message: body
+  });
+
+  // Si tiene teléfono configurado y el enlace rápido de WhatsApp está activo, mostrar opción directa
+  if (targetPerson?.phone && S.backend?.autoWhatsAppLink) {
+    const waUrl = formatWhatsAppUrl(targetPerson.phone, `Hola ${personName}, *DECOM*: ${body}`);
+    if (waUrl) {
+      notifItem.waUrl = waUrl;
+    }
+  }
+
+  if (backendRes.sent) {
+    notifItem.deliveredBackend = true;
+  }
+};
+
+// Notificar a líderes/admin cuando alguien pide un cambio o cuando se aprueba/rechaza
+const notifySwapEvent = async ({ toName, fromName, title, body, slotKey }) => {
+  if (!toName) return;
+  const targetPerson = S.p.find(p => norm(p.n) === norm(toName));
+  const item = {
+    id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    to: toName,
+    from: fromName || 'Sistema',
+    title,
+    body,
+    slotKey: slotKey || '',
+    createdAt: new Date().toISOString(),
+    readBy: []
+  };
+  if (targetPerson?.phone && S.backend?.autoWhatsAppLink) {
+    item.waUrl = formatWhatsAppUrl(targetPerson.phone, `Hola ${toName}, *DECOM*: ${body}`);
+  }
+  S.notifs = [item, ...(Array.isArray(S.notifs) ? S.notifs : [])].slice(0, 120);
+  if (me >= 0 && norm(S.p[me].n) === norm(toName)) {
+    fireNativeNotification(title, body, item.id);
+    showToast(title, body, 'info');
+  }
+  await dispatchBackendNotification({
+    event: 'solicitud_cambio',
+    timestamp: item.createdAt,
+    recipient: { name: toName, phone: targetPerson?.phone || '', pushSub: targetPerson?.pushSub || null },
+    from: fromName,
+    title,
+    body
+  });
+};
+
+const unreadNotifsForMe = () => {
+  if (me < 0) return [];
+  const myName = norm(S.p[me].n);
+  return (S.notifs || []).filter(n => norm(n.to) === myName && !(n.readBy || []).includes(myName));
+};
+
+const updateNotifBadge = () => {
+  const el = $('notifCount');
+  if (!el) return;
+  el.textContent = String(unreadNotifsForMe().length);
+};
 
 const syncRemote = async () => {
-  if (!sb) { setStatus('Modo local (sin conexión a Supabase)'); return; }
+  if (!sb) {
+    setStatus('Modo local (sin conexión a Supabase)');
+    updateNotifBadge();
+    return;
+  }
+  isSyncing = true;
   setStatus('Guardando en la nube...');
   try {
     const { error } = await sb.from('decom_state').upsert({
@@ -158,229 +518,872 @@ const syncRemote = async () => {
       console.error('Supabase save error:', error);
       setStatus('Error al guardar en la nube (guardado local)');
     } else {
-      setStatus('Sincronizado con la nube');
+      setStatus('Sincronizado con la nube · Tiempo real activo');
     }
   } catch (err) {
     console.error('Supabase network error:', err);
     setStatus('Sin internet (guardado local)');
+  } finally {
+    isSyncing = false;
+    updateNotifBadge();
   }
 };
 
-const save = () => {
+const save = async ({ skipDraw = false, skipRemote = false } = {}) => {
   refreshDates();
-  try { localStorage.decom_aux_only_v2 = JSON.stringify(S); } catch (e) {}
+  try {
+    localStorage.decom_aux_only_v2 = JSON.stringify(S);
+  } catch (e) {}
+  updateNotifBadge();
+  if (!skipDraw) draw();
+  if (!skipRemote) await syncRemote();
+};
+
+const applyRemoteState = remoteData => {
+  if (!remoteData || typeof remoteData !== 'object' || !Object.keys(remoteData).length) return;
+  const prevNotifIds = new Set((S.notifs || []).map(n => n.id));
+  S = {
+    ...defaultState(),
+    ...remoteData,
+    p: Array.isArray(remoteData.p) && remoteData.p.length ? remoteData.p : S.p,
+    t: remoteData.t && typeof remoteData.t === 'object' ? remoteData.t : S.t,
+    q: Array.isArray(remoteData.q) ? remoteData.q : S.q,
+    customDates: Array.isArray(remoteData.customDates) ? remoteData.customDates : S.customDates,
+    cargos: remoteData.cargos && typeof remoteData.cargos === 'object' ? remoteData.cargos : S.cargos,
+    notifs: Array.isArray(remoteData.notifs) ? remoteData.notifs : S.notifs,
+    passwords: { ...DEFAULT_PASSWORDS, ...(remoteData.passwords && typeof remoteData.passwords === 'object' ? remoteData.passwords : {}) },
+    backend: { ...S.backend, ...(remoteData.backend && typeof remoteData.backend === 'object' ? remoteData.backend : {}) },
+    redesLider: remoteData.redesLider || ''
+  };
+  if (me >= S.p.length) me = -1;
+  refreshDates();
+  try {
+    localStorage.decom_aux_only_v2 = JSON.stringify(S);
+  } catch (e) {}
+  updateNotifBadge();
   draw();
-  syncRemote();
+
+  // Si llegó una notificación nueva para el usuario actual desde otro dispositivo/líder, disparar alerta
+  if (me >= 0) {
+    const myName = norm(S.p[me].n);
+    const incomingForMe = (S.notifs || []).filter(n => !prevNotifIds.has(n.id) && norm(n.to) === myName);
+    incomingForMe.forEach(n => {
+      fireNativeNotification(n.title, n.body, n.id);
+      showToast(n.title, n.body, 'ok');
+    });
+  }
+};
+
+const subscribeRealtime = () => {
+  if (!sb || typeof sb.channel !== 'function' || realtimeChannel) return;
+  try {
+    realtimeChannel = sb
+      .channel('decom-state-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'decom_state', filter: 'id=eq.main' }, payload => {
+        if (isSyncing) return;
+        const nextData = payload?.new?.data;
+        if (nextData) applyRemoteState(nextData);
+      })
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') {
+          setStatus('Sincronizado con la nube · Tiempo real activo');
+        }
+      });
+  } catch (e) {
+    console.warn('Realtime subscription fallback:', e);
+  }
 };
 
 const loadRemote = async () => {
-  if (!sb) { setStatus('Modo local'); return; }
+  if (!sb) {
+    setStatus('Modo local');
+    updateNotifBadge();
+    return;
+  }
   setStatus('Sincronizando datos...');
   try {
     const { data, error } = await sb.from('decom_state').select('data').eq('id', 'main').maybeSingle();
     if (!error && data?.data && typeof data.data === 'object' && Object.keys(data.data).length) {
-      S = {
-        ...defaultState(),
-        ...data.data,
-        p: Array.isArray(data.data.p) && data.data.p.length ? data.data.p : defaultState().p,
-        t: data.data.t && typeof data.data.t === 'object' ? data.data.t : {},
-        q: Array.isArray(data.data.q) ? data.data.q : [],
-        customDates: Array.isArray(data.data.customDates) ? data.data.customDates : [],
-        cargos: data.data.cargos && typeof data.data.cargos === 'object' ? data.data.cargos : {},
-        redesLider: data.data.redesLider || ''
-      };
-      refreshDates();
-      try { localStorage.decom_aux_only_v2 = JSON.stringify(S); } catch (e) {}
-      draw();
-      setStatus('Sincronizado con la nube');
+      applyRemoteState(data.data);
+      setStatus('Sincronizado con la nube · Tiempo real activo');
+      subscribeRealtime();
     } else if (!error && (!data?.data || !Object.keys(data.data).length)) {
       await syncRemote();
+      subscribeRealtime();
     } else if (error) {
       console.error('Supabase load error:', error);
       setStatus('Usando copia local (error de nube)');
+      updateNotifBadge();
     }
   } catch (err) {
     console.error('Supabase load error:', err);
     setStatus('Sin internet (usando copia local)');
+    updateNotifBadge();
   }
+};
+
+// Enlace Google Calendar respetando zona horaria America/Bogota (-05:00)
+const toGCalStamp = dateObj => {
+  const bog = new Date(dateObj.getTime() - 5 * 3600 * 1000);
+  const y = bog.getUTCFullYear();
+  const m = String(bog.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(bog.getUTCDate()).padStart(2, '0');
+  const hh = String(bog.getUTCHours()).padStart(2, '0');
+  const mm = String(bog.getUTCMinutes()).padStart(2, '0');
+  const ss = String(bog.getUTCSeconds()).padStart(2, '0');
+  return `${y}${m}${d}T${hh}${mm}${ss}`;
 };
 
 const cal = (f, s) => {
-  const cleanF = f.length === 16 ? f + ':00' : f;
-  const start = cleanF.replace(/[-:]/g, '');
-  const end = new Date(new Date(cleanF).getTime() + 7200000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, '');
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America/Bogota&text=' + encodeURIComponent('Turno DECOM: ' + P[s][1]) + '&dates=' + start + '/' + end;
+  const startDt = parseBogotaDate(f);
+  if (isNaN(startDt.getTime())) return '#';
+  const endDt = new Date(startDt.getTime() + 2 * 3600 * 1000);
+  const puesto = P[s]?.[1] || 'Turno';
+  return (
+    'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America/Bogota&text=' +
+    encodeURIComponent('Turno DECOM: ' + puesto) +
+    '&dates=' +
+    toGCalStamp(startDt) +
+    '/' +
+    toGCalStamp(endDt)
+  );
 };
 
-const puede = a => me >= 0 && (['admin', 'vice'].includes(S.p[me].r) || (S.p[me].r === 'lider' && S.p[me].a === a) || (a === 2 && S.redesLider && S.p[me].n === S.redesLider));
+const puede = a => {
+  if (me < 0) return false;
+  const u = S.p[me];
+  if (['admin', 'vice'].includes(u.r)) return true;
+  if (u.r === 'lider' && u.a === a) return true;
+  if (a === 2 && S.redesLider && norm(u.n) === norm(S.redesLider)) return true;
+  if (a === 2 && S.cargos?.redes && norm(u.n) === norm(S.cargos.redes)) return true;
+  return false;
+};
+
 const aprueba = a => puede(a) || (me >= 0 && S.p[me].r === 'gen');
+
 const hay = (f, a) => {
-  if (a !== 0) return true;
-  const dt = new Date(f.length === 16 ? f + ':00' : f);
-  return dt.getDay() === 0 || S.customDates.includes(f);
+  const day = parseBogotaDate(f).getDay();
+  if (a === 0) return day === 0 || S.customDates.includes(f);
+  if (a === 3) return day === 0 || S.customDates.includes(f);
+  return true;
+};
+
+const roleLabel = p => {
+  const map = {
+    admin: 'Administrador general',
+    vice: 'Vicepresidente',
+    gen: 'Líder general',
+    lider: 'Líder de área',
+    aux: 'Auxiliar general'
+  };
+  const base = map[p.r] || p.r;
+  return p.r === 'lider' && A[p.a] ? `${base} · ${A[p.a]}` : base;
 };
 
 function draw() {
+  updateNotifBadge();
   if (me < 0) {
     $('quien').innerHTML = $('nav').innerHTML = '';
-    $('v').innerHTML = '<section class="login"><h2>Ingresar</h2><div><input id="lu" placeholder="Tu nombre" autocomplete="username"><input id="lc" type="password" placeholder="Contraseña (solo con cargo)"><button data-login="1">Entrar</button></div><p id="le" class="w"></p><small>Los cambios se sincronizan automáticamente en la nube.</small></section>';
+    $('v').innerHTML = `
+      <section class="login">
+        <h2>Ingresar</h2>
+        <div>
+          <input id="lu" placeholder="Tu nombre completo" autocomplete="username">
+          <input id="lc" type="password" placeholder="Contraseña (solo con cargo)">
+          <button data-login="1">Entrar</button>
+        </div>
+        <p id="le" class="err"></p>
+        <small>Los turnos, solicitudes y notificaciones se sincronizan en tiempo real.</small>
+      </section>`;
     return;
   }
-  const u = S.p[me], tabs = ['Mis turnos', 'Calendario'];
-  if (['admin', 'lider', 'vice'].includes(u.r) || (S.redesLider && u.n === S.redesLider)) tabs.push('Armar');
+
+  const u = S.p[me];
+  const tabs = ['Mis turnos', 'Calendario'];
+  if (['admin', 'lider', 'vice'].includes(u.r) || (S.redesLider && norm(u.n) === norm(S.redesLider)) || (S.cargos?.redes && norm(u.n) === norm(S.cargos.redes))) {
+    tabs.push('Armar');
+  }
   if (u.r !== 'aux') tabs.push('Solicitudes');
   if (['admin', 'vice', 'gen'].includes(u.r)) tabs.push('Equipo');
   if (!tabs.includes(tab)) tab = tabs[0];
-  $('quien').innerHTML = `<span>${esc(u.n)}</span><button data-out="1">Salir</button>`;
-  $('nav').innerHTML = tabs.map(t => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}">${t}</button>`).join('');
+
+  const unread = unreadNotifsForMe().length;
+  $('quien').innerHTML = `
+    <span>${esc(u.n)}</span>
+    <span class="badge">${esc(roleLabel(u))}</span>
+    <button data-open-notifs="1" class="${unread ? 'on' : 'ghost'}">Avisos (${unread})</button>
+    <button data-out="1">Salir</button>
+  `;
+
+  $('nav').innerHTML = tabs.map(t => `<button data-tab="${esc(t)}" class="${t === tab ? 'on' : ''}">${esc(t)}</button>`).join('');
+
   let h = '';
 
   if (tab === 'Mis turnos') {
+    const pushSupported = 'Notification' in window;
+    const permState = pushSupported ? Notification.permission : 'unsupported';
+    h += `<section class="row" style="justify-content:space-between">
+      <div>
+        <strong>Notificaciones en este celular</strong><br>
+        <small>${
+          !pushSupported
+            ? 'Navegador sin soporte de notificaciones nativas.'
+            : permState === 'granted' && u.pushEnabled
+            ? 'Activas: recibirás aviso cuando te asignen o cambien un turno.'
+            : 'Actívalas para recibir alertas en tu celular cuando un líder te asigne turno.'
+        }</small>
+      </div>
+      <button data-enable-push="1" class="${permState === 'granted' && u.pushEnabled ? 'ghost' : 'on'}">${permState === 'granted' && u.pushEnabled ? 'Notificaciones activas' : 'Activar en celular'}</button>
+    </section>`;
+
+    let count = 0;
     F.forEach(f => P.forEach(([a, pn], s) => {
       const k = f + '|' + s;
       if (!hay(f, a) || S.t[k] !== u.n) return;
+      count++;
       const q = S.q.find(x => x.k === k && x.de === u.n);
-      h += `<section><h2>${fecha(f)}</h2><p>${pn}${a === 2 ? ' · Redes sociales' : ''}</p><div class="row"><a class="b" target="_blank" rel="noopener" href="${cal(f, s)}">Agregar a mi calendario</a>${q && q.e === 'Pendiente' ? '<span class="w">Cambio pendiente</span>' : u.r === 'aux' ? '' : `<input id="m${esc(k)}" placeholder="¿Por qué no puedes?"><button data-pedir="${esc(k)}">Pedir cambio</button>`}</div>${q && q.e !== 'Pendiente' ? `<small>Última solicitud: ${esc(q.e)}</small>` : ''}</section>`;
+      h += `<section>
+        <h2>${fecha(f)}</h2>
+        <p><strong>${esc(pn)}</strong> · <span class="badge">${esc(A[a] || '')}</span></p>
+        <div class="row">
+          <a class="b" target="_blank" rel="noopener" href="${cal(f, s)}">Agregar a mi calendario</a>
+          ${
+            q && q.e === 'Pendiente'
+              ? '<span class="w">Cambio pendiente</span>'
+              : `<input id="m${esc(k)}" placeholder="¿Por qué no puedes?"><button data-pedir="${esc(k)}">Pedir cambio</button>`
+          }
+        </div>
+        ${q && q.e !== 'Pendiente' ? `<p style="margin:8px 0 0"><small>Última solicitud: <strong>${esc(q.e)}</strong>${q.reemplazo ? ' · Reemplazo: ' + esc(q.reemplazo) : ''}</small></p>` : ''}
+      </section>`;
     }));
-    h = h || '<p>No tienes turnos asignados.</p>';
+    if (!count) h += '<section><p>No tienes turnos asignados todavía.</p></section>';
   }
 
-  if (tab === 'Armar' && u.r === 'admin') {
-    h += `<section><h2>Agregar día y hora al calendario</h2><p>Como administrador general, puedes añadir cualquier fecha y hora del año. Luego podrás asignar los auxiliares en las áreas correspondientes.</p><div class="row"><label for="nuevaFecha">Fecha</label><input type="date" id="nuevaFecha" min="2027-01-01" max="2027-12-31"><label for="nuevaHora">Hora</label><input type="time" id="nuevaHora" value="19:00"><button data-adddate="1">Agregar fecha y hora</button></div><small>El calendario incluye todo 2027 y conserva los turnos recurrentes existentes.</small></section>`;
+  if (tab === 'Armar' && ['admin', 'vice'].includes(u.r)) {
+    h += `<section>
+      <h2>Agregar día y hora al calendario</h2>
+      <p><small>Añade cualquier fecha y hora de 2027 para asignar auxiliares en las áreas correspondientes.</small></p>
+      <div class="row">
+        <label for="nuevaFecha">Fecha</label>
+        <input type="date" id="nuevaFecha" min="2027-01-01" max="2027-12-31">
+        <label for="nuevaHora">Hora</label>
+        <input type="time" id="nuevaHora" value="19:00">
+        <button data-adddate="1" class="on">Agregar fecha y hora</button>
+      </div>
+    </section>`;
   }
 
   if (tab === 'Calendario' || tab === 'Armar') {
+    h += `<section class="filter-bar">
+      <select id="filtroArea" aria-label="Filtrar por área">
+        <option value="all" ${filterArea === 'all' ? 'selected' : ''}>Todas las áreas</option>
+        ${A.map((an, idx) => `<option value="${idx}" ${String(filterArea) === String(idx) ? 'selected' : ''}>${esc(an)}</option>`).join('')}
+      </select>
+      <input type="text" id="filtroTexto" value="${esc(filterQuery)}" placeholder="Buscar fecha o persona...">
+      ${filterArea !== 'all' || filterQuery ? '<button data-clear-filter="1" class="ghost">Limpiar</button>' : ''}
+    </section>`;
+
+    let renderedSections = 0;
+    const qNorm = norm(filterQuery);
+
     F.forEach(f => {
-      const slotsVisibles = P.filter(([a]) => hay(f, a) && (tab === 'Calendario' || puede(a)));
+      const fechaLegible = fecha(f);
+      const slotsVisibles = P.filter(([a, pn], s) => {
+        if (!hay(f, a)) return false;
+        if (filterArea !== 'all' && String(a) !== String(filterArea)) return false;
+        if (tab === 'Armar' && !puede(a)) return false;
+        if (qNorm) {
+          const assigned = S.t[f + '|' + s] || '';
+          const match = norm(fechaLegible).includes(qNorm) || norm(f).includes(qNorm) || norm(pn).includes(qNorm) || norm(A[a]).includes(qNorm) || norm(assigned).includes(qNorm);
+          if (!match) return false;
+        }
+        return true;
+      });
+
       if (!slotsVisibles.length) return;
-      h += `<section><h2>${fecha(f)}</h2>`;
+      renderedSections++;
+      h += `<section><h2>${fechaLegible}</h2>`;
       slotsVisibles.forEach(([a, pn]) => {
         const s = P.findIndex(([area, nombre]) => area === a && nombre === pn);
-        const k = f + '|' + s, n = S.t[k] || '';
+        const k = f + '|' + s;
+        const n = S.t[k] || '';
         if (tab === 'Calendario') {
-          h += `<div class="calrow"><span>${pn}${a === 2 ? ' <small>(Redes sociales)</small>' : ''}</span><b>${esc(n || 'Sin asignar')}</b></div>`;
+          h += `<div class="calrow">
+            <span><strong>${esc(pn)}</strong> <small>(${esc(A[a])})</small></span>
+            <b>${esc(n || 'Sin asignar')}</b>
+          </div>`;
         } else {
           const doble = n && P.some((x, o) => o !== s && hay(f, x[0]) && S.t[f + '|' + o] === n);
-          h += `<p class="row"><label>${pn}${a === 2 ? ' · Redes sociales' : ''}</label><select data-turno="${esc(k)}"><option value="">Sin asignar</option>${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === n ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select>${doble ? '<span class="w">Asignado dos veces</span>' : ''}</p>`;
+          h += `<p class="row">
+            <label>${esc(pn)} <small>(${esc(A[a])})</small></label>
+            <select data-turno="${esc(k)}">
+              <option value="">Sin asignar</option>
+              ${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === n ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}
+            </select>
+            ${doble ? '<span class="w">Asignado dos veces</span>' : ''}
+          </p>`;
         }
       });
       h += '</section>';
     });
+
+    if (!renderedSections) {
+      h += '<section><p>No hay turnos que coincidan con el filtro seleccionado.</p></section>';
+    }
   }
 
   if (tab === 'Solicitudes') {
+    let shown = 0;
     S.q.forEach((q, j) => {
-      const [f, s] = q.k.split('|'), i = P[+s]?.[0] ?? -1;
-      if (!aprueba(i)) return;
-      h += `<section><h2>${esc(q.de)}</h2><p>${fecha(f)}, ${P[+s]?.[1] || 'Turno'}<br><small>${esc(q.m)}</small></p>${q.e === 'Pendiente' ? `<div class="row">Reemplazo <select id="r${j}">${S.p.filter(p => p.n !== q.de && p.r !== 'admin').map(p => `<option>${esc(p.n)}</option>`).join('')}</select><button data-ok="${j}">Aprobar</button><button data-no="${j}">Rechazar</button></div>` : esc(q.e)}</section>`;
+      const [f, s] = q.k.split('|');
+      const areaIdx = P[+s]?.[0] ?? -1;
+      if (!aprueba(areaIdx)) return;
+      shown++;
+      const statusClass = q.e === 'Aprobada' ? 'ok' : q.e === 'Rechazada' ? 'err' : 'w';
+      h += `<section>
+        <div class="row" style="justify-content:space-between">
+          <h2>${esc(q.de)}</h2>
+          <span class="${statusClass}">${esc(q.e)}</span>
+        </div>
+        <p>${fecha(f)} · <strong>${esc(P[+s]?.[1] || 'Turno')}</strong><br><small>Motivo: ${esc(q.m)}</small></p>
+        ${
+          q.e === 'Pendiente'
+            ? `<div class="row">
+                <label for="r${j}">Reemplazo</label>
+                <select id="r${j}">
+                  <option value="">Selecciona reemplazo...</option>
+                  ${S.p.filter(p => p.n !== q.de && p.r !== 'admin').map(p => `<option value="${esc(p.n)}">${esc(p.n)}</option>`).join('')}
+                </select>
+                <button data-ok="${j}" class="on">Aprobar</button>
+                <button data-no="${j}">Rechazar</button>
+              </div>`
+            : `<small>${q.reemplazo ? 'Reemplazo asignado: ' + esc(q.reemplazo) : ''}</small>`
+        }
+      </section>`;
     });
-    h = h || '<p>No hay solicitudes pendientes.</p>';
+    if (!shown) h += '<section><p>No hay solicitudes pendientes ni registradas para tu área.</p></section>';
   }
 
   if (tab === 'Equipo') {
     const cargo = (key, role, area) => {
-      const selected = S.cargos?.[key] || (role === 'gen' ? S.p.find(p => p.r === 'gen')?.n : role === 'vice' ? S.p.find(p => p.r === 'vice')?.n : S.p.find(p => p.r === 'lider' && p.a === area)?.n) || '';
-      const labelTxt = key === 'gen' ? 'Líder general' : key === 'vice' ? 'Vicepresidente' : key === 'redes' ? 'Redes sociales' : key === 'proyeccion' ? 'Proyección' : key === 'mediosDigitales' ? 'Medios digitales' : 'Transmisión';
-      return `<div class="row"><label>${labelTxt}</label><select id="cargo-${key}"><option value="">Sin seleccionar</option>${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === selected ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select><button data-savercargo="${key}">Guardar</button></div>`;
+      const selected = S.cargos?.[key] || (
+        role === 'gen' ? S.p.find(p => p.r === 'gen')?.n :
+        role === 'vice' ? S.p.find(p => p.r === 'vice')?.n :
+        S.p.find(p => p.r === 'lider' && p.a === area)?.n
+      ) || '';
+      const labelTxt =
+        key === 'gen' ? 'Líder general' :
+        key === 'vice' ? 'Vicepresidente' :
+        key === 'redes' ? 'Líder · Redes sociales' :
+        key === 'proyeccion' ? 'Líder · Proyección' :
+        key === 'mediosDigitales' ? 'Líder · Medios digitales' :
+        'Líder · Transmisión';
+      return `<div class="row">
+        <label for="cargo-${key}">${labelTxt}</label>
+        <select id="cargo-${key}">
+          <option value="">Sin seleccionar</option>
+          ${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === selected ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}
+        </select>
+        <button data-savercargo="${key}">Guardar</button>
+      </div>`;
     };
-    h = `<section><h2>Configuración del equipo</h2><p>Selecciona una persona fija para cada cargo o área. Los auxiliares se conservan en la lista; puedes asignarles un cargo aquí.</p>${cargo('gen', 'gen', -1)}${cargo('vice', 'vice', -1)}${cargo('redes', 'lider', 2)}${cargo('proyeccion', 'lider', 1)}${cargo('mediosDigitales', 'lider', 3)}${cargo('transmision', 'lider', 0)}</section><section><h2>Agregar persona</h2><div class="row"><input id="nn" placeholder="Nombre"><select id="na" aria-label="Área (solo para líderes)"><option value="-1">Auxiliar general</option>${A.map((a, i) => `<option value="${i}">${a}</option>`).join('')}</select><select id="nr"><option value="aux">Auxiliar general</option><option value="lider">Líder de área</option><option value="gen">Líder general</option><option value="vice">Vicepresidente</option></select><button data-add="1">Agregar</button></div></section>` + S.p.slice(1).map((p, j) => `<p class="row">${esc(p.n)} <small>(${{ aux: 'auxiliar general', gen: 'líder general', lider: 'líder de área', vice: 'vicepresidente' }[p.r] || p.r}${p.r === 'lider' && A[p.a] ? ', ' + A[p.a] : ''})</small>${['admin', 'vice'].includes(u.r) && j + 1 !== me ? `<button data-del="${j + 1}">Eliminar</button>` : ''}</p>`).join('');
+
+    h += `<section>
+      <h2>Cargos y liderazgo por área</h2>
+      <p><small>Asigna los responsables de cada área para que puedan armar turnos, aprobar cambios y notificar al equipo.</small></p>
+      ${cargo('gen', 'gen', -1)}
+      ${cargo('vice', 'vice', -1)}
+      ${cargo('transmision', 'lider', 0)}
+      ${cargo('proyeccion', 'lider', 1)}
+      ${cargo('redes', 'lider', 2)}
+      ${cargo('mediosDigitales', 'lider', 3)}
+    </section>`;
+
+    h += `<section>
+      <h2>Agregar persona al equipo</h2>
+      <div class="row">
+        <input id="nn" placeholder="Nombre completo">
+        <input id="nphone" type="tel" placeholder="Celular (ej. 3001234567)">
+        <select id="na" aria-label="Área (solo para líderes)">
+          <option value="-1">Sin área fija</option>
+          ${A.map((a, i) => `<option value="${i}">${esc(a)}</option>`).join('')}
+        </select>
+        <select id="nr" aria-label="Rol">
+          <option value="aux">Auxiliar general</option>
+          <option value="lider">Líder de área</option>
+          <option value="gen">Líder general</option>
+          <option value="vice">Vicepresidente</option>
+        </select>
+        <button data-add="1" class="on">Agregar</button>
+      </div>
+    </section>`;
+
+    h += `<section>
+      <h2>Integrantes (${S.p.slice(1).length})</h2>
+      ${S.p.slice(1).map((p, j) => {
+        const realIdx = j + 1;
+        return `<div class="calrow" style="flex-wrap:wrap">
+          <div>
+            <strong>${esc(p.n)}</strong><br>
+            <small>${esc(roleLabel(p))}${p.phone ? ' · 📱 ' + esc(p.phone) : ' · Sin celular'}${p.pushEnabled ? ' · 🔔 Activo' : ''}</small>
+          </div>
+          <div class="row">
+            <input type="tel" data-phone-idx="${realIdx}" value="${esc(p.phone || '')}" placeholder="Celular" style="width:145px">
+            <button data-save-phone="${realIdx}">Guardar cel</button>
+            ${['admin', 'vice'].includes(u.r) && realIdx !== me ? `<button data-del="${realIdx}">Eliminar</button>` : ''}
+          </div>
+        </div>`;
+      }).join('')}
+    </section>`;
   }
+
   $('v').innerHTML = h;
 }
 
-document.addEventListener('click', e => {
-  const d = e.target.dataset || {};
-  if (d.login) {
-    const t = norm($('lu').value);
-    let m = S.p.filter(p => norm(p.n) === t);
-    if (!m.length && t) m = S.p.filter(p => norm(p.n).startsWith(t + ' '));
-    if (m.length > 1) { $('le').textContent = 'Hay varias personas con ese nombre: agrega tu apellido'; return; }
-    const i = S.p.indexOf(m[0]), c = i < 0 ? '' : ({ aux: '', admin: 'admin2027', vice: 'admin2027', gen: '1234', lider: '1234' }[S.p[i].r] ?? '1234');
-    if (i < 0 || (c && $('lc').value !== c)) { $('le').textContent = 'Nombre o contraseña incorrectos'; return; }
-    me = i; tab = 'Mis turnos'; draw();
+// Modal: Centro de notificaciones
+const openNotificationsModal = () => {
+  const modal = $('modalBackdrop');
+  const card = $('modalCard');
+  if (!modal || !card) return;
+  const myName = me >= 0 ? norm(S.p[me].n) : '';
+  const list = me >= 0
+    ? (S.notifs || []).filter(n => norm(n.to) === myName || ['admin', 'vice', 'gen'].includes(S.p[me].r))
+    : [];
+
+  if (me >= 0) {
+    (S.notifs || []).forEach(n => {
+      if (norm(n.to) === myName && !(n.readBy || []).includes(myName)) {
+        n.readBy = [...(n.readBy || []), myName];
+      }
+    });
+    save({ skipDraw: true });
   }
-  if (d.out) { me = -1; draw(); }
-  if (d.tab) { tab = d.tab; draw(); }
+
+  card.innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Notificaciones de turnos</h2>
+      <button type="button" id="closeModalBtn">Cerrar</button>
+    </div>
+    <p><small>Aquí aparecen las asignaciones y cambios de turno enviados a los integrantes.</small></p>
+    <div class="divider"></div>
+    ${
+      !list.length
+        ? '<p>No hay notificaciones registradas todavía.</p>'
+        : list.slice(0, 30).map(n => {
+            const unread = myName && norm(n.to) === myName && !(n.readBy || []).includes(myName);
+            return `<div class="notif-item ${unread ? 'unread' : ''}">
+              <div class="row" style="justify-content:space-between">
+                <strong>${esc(n.title)}</strong>
+                <small>Para: ${esc(n.to)}</small>
+              </div>
+              <p style="margin:6px 0">${esc(n.body)}</p>
+              <div class="row" style="justify-content:space-between">
+                <small>Por: ${esc(n.from || 'Sistema')}</small>
+                ${n.waUrl ? `<a class="b" target="_blank" rel="noopener" href="${esc(n.waUrl)}" style="padding:6px 10px;font-size:.8rem">Enviar por WhatsApp</a>` : ''}
+              </div>
+            </div>`;
+          }).join('')
+    }
+  `;
+  modal.classList.add('open');
+};
+
+// Modal: Backend de notificaciones en tiempo real / Push / Webhook y claves
+const openBackendModal = () => {
+  const modal = $('modalBackdrop');
+  const card = $('modalCard');
+  if (!modal || !card) return;
+  const canEdit = me >= 0 && ['admin', 'vice'].includes(S.p[me].r);
+
+  card.innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Backend y notificaciones al celular</h2>
+      <button type="button" id="closeModalBtn">Cerrar</button>
+    </div>
+    <div class="muted-box" style="margin-top:10px">
+      <strong>¿Cómo funciona la notificación al celular?</strong><br>
+      1. <b>Sincronización inmediata (Supabase Realtime):</b> al asignar un turno, la base de datos se actualiza en vivo y dispara alerta nativa + aviso en pantalla si la persona tiene la app abierta en su celular.<br>
+      2. <b>Webhook / Edge Function / WhatsApp / Push:</b> conecta una URL (Supabase Edge Function, Make, n8n, Twilio o servidor Web Push) para enviar mensajes WhatsApp o Push incluso con la app cerrada.
+    </div>
+    <div class="divider"></div>
+    <label for="cfgWebhookUrl">URL del Webhook / Backend de notificaciones (HTTPS)</label>
+    <input type="url" id="cfgWebhookUrl" value="${esc(S.backend?.webhookUrl || '')}" placeholder="https://tu-proyecto.supabase.co/functions/v1/notificar-turno" style="width:100%;margin:6px 0 10px" ${canEdit ? '' : 'disabled'}>
+
+    <label for="cfgWebhookSecret">Token / Secreto del Webhook (opcional)</label>
+    <input type="text" id="cfgWebhookSecret" value="${esc(S.backend?.webhookSecret || '')}" placeholder="secreto-compartido" style="width:100%;margin:6px 0 10px" ${canEdit ? '' : 'disabled'}>
+
+    <label for="cfgVapidKey">Clave pública VAPID Web Push (opcional)</label>
+    <input type="text" id="cfgVapidKey" value="${esc(S.backend?.vapidPublicKey || '')}" placeholder="BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U" style="width:100%;margin:6px 0 10px" ${canEdit ? '' : 'disabled'}>
+
+    <label class="row" style="margin:8px 0">
+      <input type="checkbox" id="cfgWaLink" ${S.backend?.autoWhatsAppLink !== false ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
+      <span>Generar enlace directo de WhatsApp cuando el integrante tenga celular registrado</span>
+    </label>
+
+    ${
+      canEdit
+        ? `<div class="divider"></div>
+           <h3>Claves de acceso por rol</h3>
+           <div class="row" style="margin-bottom:8px">
+             <label style="flex:1">Admin / Vice</label>
+             <input type="text" id="cfgPassAdmin" value="${esc(S.passwords?.admin || 'admin2027')}" style="flex:1">
+           </div>
+           <div class="row">
+             <label style="flex:1">Líder general / Líder de área</label>
+             <input type="text" id="cfgPassLider" value="${esc(S.passwords?.lider || '1234')}" style="flex:1">
+           </div>`
+        : '<p><small>Inicia sesión como Administrador o Vicepresidente para editar el backend y las claves.</small></p>'
+    }
+
+    <div class="row" style="margin-top:16px;justify-content:flex-end">
+      ${canEdit ? '<button type="button" id="saveBackendBtn" class="on">Guardar configuración</button>' : ''}
+    </div>
+  `;
+  modal.classList.add('open');
+};
+
+const closeModal = () => {
+  const modal = $('modalBackdrop');
+  if (modal) modal.classList.remove('open');
+};
+
+$('btnTheme').addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+    (!document.documentElement.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('decom_theme', next);
+});
+
+$('btnNotifPanel').addEventListener('click', openNotificationsModal);
+$('btnBackendCfg').addEventListener('click', openBackendModal);
+
+$('modalBackdrop').addEventListener('click', e => {
+  if (e.target.id === 'modalBackdrop' || e.target.id === 'closeModalBtn') {
+    closeModal();
+    return;
+  }
+  if (e.target.id === 'saveBackendBtn') {
+    if (me < 0 || !['admin', 'vice'].includes(S.p[me].r)) return;
+    S.backend = {
+      webhookUrl: ($('cfgWebhookUrl')?.value || '').trim(),
+      webhookSecret: ($('cfgWebhookSecret')?.value || '').trim(),
+      vapidPublicKey: ($('cfgVapidKey')?.value || '').trim(),
+      autoWhatsAppLink: Boolean($('cfgWaLink')?.checked)
+    };
+    const pAdmin = ($('cfgPassAdmin')?.value || '').trim();
+    const pLider = ($('cfgPassLider')?.value || '').trim();
+    if (pAdmin) { S.passwords.admin = pAdmin; S.passwords.vice = pAdmin; }
+    if (pLider) { S.passwords.lider = pLider; S.passwords.gen = pLider; }
+    save();
+    closeModal();
+    showToast('Configuración guardada', 'Ajustes de backend y claves actualizados.', 'ok');
+  }
+});
+
+document.addEventListener('click', async e => {
+  const btn = e.target.closest('button');
+  const d = btn ? (btn.dataset || {}) : (e.target.dataset || {});
+
+  if (d.openNotifs) {
+    openNotificationsModal();
+    return;
+  }
+
+  if (d.enablePush) {
+    await enableDevicePushForMe();
+    return;
+  }
+
+  if (d.clearFilter) {
+    filterArea = 'all';
+    filterQuery = '';
+    draw();
+    return;
+  }
+
+  if (d.login) {
+    const t = norm($('lu')?.value);
+    if (!t) {
+      if ($('le')) $('le').textContent = 'Escribe tu nombre para ingresar.';
+      return;
+    }
+    let m = S.p.filter(p => norm(p.n) === t);
+    if (!m.length) m = S.p.filter(p => norm(p.n).startsWith(t + ' '));
+    if (!m.length) m = S.p.filter(p => norm(p.n).includes(t));
+    if (m.length > 1) {
+      if ($('le')) $('le').textContent = 'Hay varias personas con ese nombre; escribe tu nombre completo.';
+      return;
+    }
+    const i = S.p.indexOf(m[0]);
+    const role = S.p[i].r;
+    const expectedPass = role === 'aux'
+      ? ''
+      : (S.passwords?.[role] ?? DEFAULT_PASSWORDS[role] ?? '');
+    const enteredPass = ($('lc')?.value || '');
+    if (i < 0 || (expectedPass && enteredPass !== expectedPass)) {
+      if ($('le')) $('le').textContent = 'Nombre o contraseña incorrectos.';
+      return;
+    }
+    me = i;
+    tab = 'Mis turnos';
+    if ($('le')) $('le').textContent = '';
+    draw();
+    // Solicitar permiso de notificación al entrar si aún está en default
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted' && me >= 0) {
+          S.p[me].pushEnabled = true;
+          save({ skipDraw: true });
+        }
+      }).catch(() => {});
+    }
+  }
+
+  if (d.out) {
+    me = -1;
+    draw();
+  }
+
+  if (d.tab) {
+    tab = d.tab;
+    draw();
+  }
+
   if (d.pedir) {
+    if (me < 0) return;
     const inp = document.getElementById('m' + d.pedir);
     const m = inp ? inp.value.trim() : '';
-    S.q.unshift({ k: d.pedir, de: S.p[me].n, m: m || 'Sin motivo', e: 'Pendiente' });
-    save();
+    const actor = S.p[me].n;
+    S.q.unshift({ k: d.pedir, de: actor, m: m || 'Sin motivo', e: 'Pendiente', createdAt: new Date().toISOString() });
+    const [f, s] = d.pedir.split('|');
+    const areaIdx = P[+s]?.[0] ?? -1;
+    const approvers = S.p.filter(p => ['admin', 'vice', 'gen'].includes(p.r) || (p.r === 'lider' && p.a === areaIdx) || (areaIdx === 2 && S.redesLider && norm(p.n) === norm(S.redesLider)));
+    for (const ap of approvers) {
+      await notifySwapEvent({
+        toName: ap.n,
+        fromName: actor,
+        title: `Solicitud de cambio · ${P[+s]?.[1] || 'Turno'}`,
+        body: `${actor} pidió cambio para ${f ? fecha(f) : 'su turno'}. Motivo: ${m || 'Sin motivo'}.`,
+        slotKey: d.pedir
+      });
+    }
+    await save();
   }
+
   if (d.ok) {
-    const q = S.q[+d.ok], r = $('r' + d.ok)?.value;
-    if (!q || !r) return;
+    if (me < 0) return;
+    const idx = +d.ok;
+    const q = S.q[idx];
+    const r = $('r' + idx)?.value;
+    if (!q || !r) {
+      showToast('Selecciona reemplazo', 'Elige quién cubrirá el turno antes de aprobar.', 'w');
+      return;
+    }
+    const actor = S.p[me].n;
     S.t[q.k] = r;
     q.e = 'Aprobada';
-    save();
+    q.reemplazo = r;
+    await notifyAssignment({
+      personName: r,
+      slotKey: q.k,
+      actorName: actor,
+      actionText: `te asignó como reemplazo (aprobando el cambio de ${q.de})`
+    });
+    await notifySwapEvent({
+      toName: q.de,
+      fromName: actor,
+      title: 'Cambio de turno aprobado',
+      body: `Tu solicitud fue aprobada. Reemplazo asignado: ${r}.`,
+      slotKey: q.k
+    });
+    await save();
   }
+
   if (d.no) {
-    if (S.q[+d.no]) { S.q[+d.no].e = 'Rechazada'; save(); }
+    if (me < 0) return;
+    const idx = +d.no;
+    const q = S.q[idx];
+    if (q) {
+      q.e = 'Rechazada';
+      await notifySwapEvent({
+        toName: q.de,
+        fromName: S.p[me].n,
+        title: 'Solicitud de cambio rechazada',
+        body: `Tu solicitud de cambio fue rechazada por ${S.p[me].n}.`,
+        slotKey: q.k
+      });
+      await save();
+    }
   }
+
   if (d.savercargo) {
-    const key = d.savercargo, name = $('cargo-' + key).value;
+    if (me < 0) return;
+    const key = d.savercargo;
+    const name = $('cargo-' + key)?.value || '';
     S.cargos = S.cargos || {};
-    const role = key === 'gen' ? 'gen' : key === 'vice' ? 'vice' : 'lider',
-      area = key === 'redes' ? 2 : key === 'proyeccion' ? 1 : key === 'mediosDigitales' ? 3 : key === 'transmision' ? 0 : -1;
+    const role = key === 'gen' ? 'gen' : key === 'vice' ? 'vice' : 'lider';
+    const area = key === 'redes' ? 2 : key === 'proyeccion' ? 1 : key === 'mediosDigitales' ? 3 : key === 'transmision' ? 0 : -1;
+
     const previous = S.cargos[key];
     if (previous && previous !== name) {
       const op = S.p.find(p => p.n === previous);
-      if (op && op.r !== 'admin') { op.r = 'aux'; op.a = -1; }
+      if (op && op.r !== 'admin') {
+        op.r = 'aux';
+        op.a = -1;
+      }
     }
+
     if (name) {
       const person = S.p.find(p => p.n === name);
-      if (person) { person.r = role; person.a = area; S.cargos[key] = name; if (key === 'redes') S.redesLider = name; }
+      if (person) {
+        person.r = role;
+        person.a = area;
+        S.cargos[key] = name;
+        if (key === 'redes') S.redesLider = name;
+      }
     } else {
       delete S.cargos[key];
       if (key === 'redes') S.redesLider = '';
     }
-    save();
+    await save();
+    showToast('Cargo guardado', name ? `${name} quedó asignado.` : 'Cargo liberado.', 'ok');
   }
+
   if (d.add) {
-    const n = $('nn').value.trim();
-    if (n && !S.p.some(p => norm(p.n) === norm(n))) {
-      const a = +$('na').value, r = $('nr').value;
-      if (S.p[me].r === 'gen' && r !== 'aux') { e.target.textContent = 'Solo puedes agregar auxiliares'; return; }
-      if (r === 'lider' && a < 0) { e.target.textContent = 'Elige el área del líder'; return; }
-      S.p.push({ n, a: r === 'lider' ? a : -1, r });
-      if (r === 'gen') {
-        S.p.forEach(p => { if (p !== S.p[S.p.length - 1] && p.r === 'gen') p.r = 'aux'; });
-        S.cargos.gen = n;
+    if (me < 0) return;
+    const n = ($('nn')?.value || '').trim();
+    const phone = ($('nphone')?.value || '').trim();
+    if (!n) {
+      showToast('Nombre requerido', 'Escribe el nombre de la persona.', 'w');
+      return;
+    }
+    if (S.p.some(p => norm(p.n) === norm(n))) {
+      showToast('Ya existe', 'Esa persona ya está registrada en el equipo.', 'w');
+      return;
+    }
+    const a = +($('na')?.value ?? -1);
+    const r = $('nr')?.value || 'aux';
+    if (S.p[me].r === 'gen' && r !== 'aux') {
+      showToast('Permiso limitado', 'Solo puedes agregar auxiliares.', 'w');
+      return;
+    }
+    if (r === 'lider' && a < 0) {
+      showToast('Falta el área', 'Elige el área del líder.', 'w');
+      return;
+    }
+    S.p.push({ n, a: r === 'lider' ? a : -1, r, phone, pushEnabled: false, pushSub: null });
+    if (r === 'gen') {
+      S.p.forEach(p => { if (p.n !== n && p.r === 'gen') { p.r = 'aux'; p.a = -1; } });
+      S.cargos.gen = n;
+    }
+    if (r === 'vice') S.cargos.vice = n;
+    if (r === 'lider') {
+      const keyMap = { 0: 'transmision', 1: 'proyeccion', 2: 'redes', 3: 'mediosDigitales' };
+      if (keyMap[a]) {
+        S.cargos[keyMap[a]] = n;
+        if (a === 2) S.redesLider = n;
       }
-      if (r === 'vice') S.cargos.vice = n;
-      save();
+    }
+    await save();
+    showToast('Integrante agregado', `${n} fue añadido al equipo.`, 'ok');
+  }
+
+  if (d.savePhone) {
+    const idx = +d.savePhone;
+    const inp = document.querySelector(`input[data-phone-idx="${idx}"]`);
+    if (S.p[idx] && inp) {
+      S.p[idx].phone = inp.value.trim();
+      await save();
+      showToast('Celular guardado', `Número actualizado para ${S.p[idx].n}.`, 'ok');
     }
   }
+
   if (d.adddate) {
-    const date = $('nuevaFecha')?.value, time = $('nuevaHora')?.value;
-    if (!date || !time) { alert('Selecciona una fecha y una hora.'); return; }
-    if (date < '2027-01-01' || date > '2027-12-31') { alert('Selecciona una fecha del año 2027.'); return; }
+    if (me < 0) return;
+    const date = $('nuevaFecha')?.value;
+    const time = $('nuevaHora')?.value;
+    if (!date || !time) {
+      showToast('Datos incompletos', 'Selecciona una fecha y una hora.', 'w');
+      return;
+    }
+    if (date < '2027-01-01' || date > '2027-12-31') {
+      showToast('Año fuera de rango', 'Selecciona una fecha dentro de 2027.', 'w');
+      return;
+    }
     const f = date + 'T' + time;
     if (!F.includes(f)) {
       S.customDates.push(f);
-      P.forEach(([,], slot) => { S.t[f + '|' + slot] = ''; });
-      save();
+      P.forEach(([,], slot) => {
+        if (typeof S.t[f + '|' + slot] === 'undefined') S.t[f + '|' + slot] = '';
+      });
+      await save();
+      showToast('Fecha agregada', `Se añadió ${fecha(f)} al cronograma.`, 'ok');
     } else {
-      alert('Esa fecha y hora ya está en el calendario.');
+      showToast('Fecha duplicada', 'Esa fecha y hora ya existe en el calendario.', 'w');
     }
   }
+
   if (d.del) {
-    const b = e.target;
-    if (!b.dataset.ya) { b.dataset.ya = 1; b.textContent = 'Toca otra vez para eliminar'; return; }
-    const idx = +d.del, n = S.p[idx].n;
+    if (me < 0 || !['admin', 'vice'].includes(S.p[me].r)) return;
+    const b = btn || e.target;
+    if (!b.dataset.ya) {
+      b.dataset.ya = '1';
+      b.textContent = 'Toca otra vez para eliminar';
+      return;
+    }
+    const idx = +d.del;
+    const personObj = S.p[idx];
+    if (!personObj) return;
+    const n = personObj.n;
     S.p.splice(idx, 1);
     if (idx < me) me--;
     for (const k in S.t) if (S.t[k] === n) S.t[k] = '';
     S.q = S.q.filter(q => q.de !== n);
     if (S.redesLider === n) S.redesLider = '';
     for (const ck in S.cargos) if (S.cargos[ck] === n) delete S.cargos[ck];
-    save();
+    await save();
+    showToast('Integrante eliminado', `${n} fue removido del equipo.`, 'info');
   }
 });
 
-$('v').addEventListener('change', e => {
-  const k = e.target.dataset.turno;
-  if (k) { S.t[k] = e.target.value; save(); }
+$('v').addEventListener('change', async e => {
+  const k = e.target.dataset?.turno;
+  if (k) {
+    const newPerson = e.target.value;
+    const prevPerson = S.t[k] || '';
+    S.t[k] = newPerson;
+    if (newPerson && newPerson !== prevPerson && me >= 0) {
+      await notifyAssignment({
+        personName: newPerson,
+        slotKey: k,
+        actorName: S.p[me].n,
+        actionText: 'te asignó un turno'
+      });
+    }
+    await save();
+    return;
+  }
+  if (e.target.id === 'filtroArea') {
+    filterArea = e.target.value;
+    draw();
+  }
+});
+
+$('v').addEventListener('input', e => {
+  if (e.target.id === 'filtroTexto') {
+    filterQuery = e.target.value;
+    // Actualización de lista filtrada sin perder foco
+    const listContainer = $('v');
+    const selStart = e.target.selectionStart;
+    const selEnd = e.target.selectionEnd;
+    draw();
+    const reInput = $('filtroTexto');
+    if (reInput && document.activeElement !== reInput) {
+      reInput.focus();
+      try { reInput.setSelectionRange(selStart, selEnd); } catch (err) {}
+    }
+  }
 });
 
 draw();
