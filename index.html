@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
+<title>DECOM</title>
+<meta content="Cronograma de turnos para el Departamento de Comunicaciones de la iglesia. Permite ver turnos, pedir cambios, aprobarlos y armar el calendario según el rol." name="description">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:light;--bg:#f3f4fa;--card:#fff;--tx:#171c38;--mu:#5d6482;--ac:#3b3fb6;--on:#fff;--ln:#dcdfee;--warn:#8a5300;--h1:#1d1f5e;--h2:#4a45c4}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1126;--card:#1a1d3a;--tx:#eef0fb;--mu:#a9aecd;--ac:#adb0ff;--on:#12142e;--ln:#30345c;--warn:#ffc46b;--h1:#232663;--h2:#3c37a0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1126;--card:#1a1d3a;--tx:#eef0fb;--mu:#a9aecd;--ac:#adb0ff;--on:#12142e;--ln:#30345c;--warn:#ffc46b;--h1:#232663;--h2:#3c37a0}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Sora,system-ui,sans-serif}
+header{text-align:center;color:#fff;padding:36px 16px 56px;background:linear-gradient(160deg,var(--h1),var(--h2));border-radius:0 0 32px 32px}
+h1{margin:0;font-size:3rem;font-weight:800;letter-spacing:.06em;line-height:1.1}header p{margin:6px 0 0;opacity:.85}
+main{max-width:620px;margin:-28px auto 0;padding:0 16px 32px}
+select,button,input,a.b{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);max-width:100%;text-decoration:none}
+button,a.b{cursor:pointer;font-weight:600}.on,[data-login]{background:var(--ac);color:var(--on);border-color:var(--ac)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}nav,#quien{justify-content:center;margin:12px 0}
+section{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:18px;margin:14px 0}
+#quien span{background:var(--card);border-radius:12px;padding:10px 14px;border:1px solid var(--ln)}
+.login{text-align:center}.login input,.login button{width:100%;margin-top:10px}
+small{color:var(--mu)}.w{color:var(--warn)}h2{font-size:1.05rem;margin:0 0 10px;text-transform:none}
+.calrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--ln)}.calrow:last-child{border-bottom:0}
+label{font-weight:600}#v select{flex:1;min-width:145px}#v input{flex:1;min-width:140px}section h2{color:var(--h1)}.login{max-width:420px;margin:auto}
+#syncStatus{text-align:center;font-size:.82rem;color:var(--mu);margin:4px 0 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>DECOM</h1>
+  <p>Departamento de Comunicaciones</p>
+</header>
+<main>
+  <div class="row" id="quien"></div>
+  <nav id="nav"></nav>
+  <div id="syncStatus"></div>
+  <div id="v"></div>
+</main>
+<script>
+const SB_URL = 'https://ldnbjvgahxfcolrfzqey.supabase.co';
+const SB_KEY = 'sb_publishable_XE-1ltRi3jBQzJJ8unMVZA_WD4e4fhU';
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+
+const A=['Transmisión','Proyección','Redes sociales','Medios digitales'];
+const P=[[0,'Computador (máster)'],[0,'Cámara 1'],[0,'Cámara 2'],[1,'Proyección'],[2,'Fotografía'],[2,'Historias'],[2,'Reels']];
+const H={2:['19:00'],4:['19:00'],6:['19:00'],0:['09:00','17:00']},F=[];
+// Calendario completo de 2027: martes, jueves y sábados a las 19:00; domingos a las 09:00 y 17:00.
+for(let i=0;i<365;i++){const d=new Date(2027,0,1,12);d.setDate(d.getDate()+i);const x=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');(H[d.getDay()]||[]).forEach(h=>F.push(x+'T'+h))}
+const AUXILIARES=['Angely Sofia Garza','Angie Ramírez','Danna Yeraldin López','Dayli Marcela López','Erick Santiago Garza','Ginna Malver','Jany Tatiana Gamboa','Johana Ramírez','Juan David Rodríguez','Kelly Omaña','Yurani Rodríguez','Katherin Rubio','Daniel Cortez','Jahandry Contreras','Giselle Alvares','Adriana Arias','Laura Bolivar','Anthony Gómez','Mileth Jahandry Contreras','Anthony Hayit Gómez','Laura Bolívar','Giselle Álvarez Velandia','Adriana Cárdenas Arias'];
+
+const defaultState = () => {
+  const st = {
+    p: [{ n: 'Administrador general', r: 'admin', a: -1 }, ...AUXILIARES.map(n => ({ n, r: 'aux', a: -1 }))],
+    t: {},
+    q: [],
+    customDates: [],
+    migratedSocial: 1
+  };
+  F.forEach(f => P.forEach(([a], s) => {
+    if (a !== 0 || new Date(f).getDay() === 0) st.t[f + '|' + s] = '';
+  }));
+  return st;
+};
+
+let S;
+try { S = JSON.parse(localStorage.decom_aux_only_v2); } catch (e) {}
+if (!S) S = defaultState();
+// Migra el formato anterior: Proyección sigue en el turno 3 y las antiguas Historias pasan al turno Historias de Redes sociales.
+if (!S.migratedSocial) {
+  const nt = {};
+  for (const [k, v] of Object.entries(S.t || {})) {
+    const parts = k.split('|'), slot = +parts[1];
+    if (slot <= 2) nt[k] = v;
+    else if (slot === 3) nt[parts[0] + '|3'] = v;
+    else if (slot === 4) nt[parts[0] + '|5'] = v;
+    else nt[k] = v;
+  }
+  S.t = nt;
+  S.p = (S.p || []).map(p => { if (p.r === 'lider' && p.a === 2) p.a = 2; return p; });
+  S.migratedSocial = 1;
+}
+// Fechas/horas agregadas manualmente por el administrador general.
+S.customDates = S.customDates || [];
+S.customDates.forEach(f => { if (!F.includes(f)) F.push(f); });
+F.sort();
+
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+let me = -1, tab = 'Mis turnos';
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fecha = f => new Date(f).toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+const setStatus = txt => { const el = $('syncStatus'); if (el) el.textContent = txt; };
+
+const syncRemote = async () => {
+  if (!sb) { setStatus('Modo local (sin conexión a Supabase)'); return; }
+  setStatus('Guardando en la nube...');
+  try {
+    const { error } = await sb.from('decom_state').upsert({
+      id: 'main',
+      data: S,
+      updated_at: new Date().toISOString()
+    });
+    if (error) {
+      console.error('Supabase save error:', error);
+      setStatus('Error al guardar en la nube (guardado local)');
+    } else {
+      setStatus('Sincronizado con la nube');
+    }
+  } catch (err) {
+    console.error('Supabase network error:', err);
+    setStatus('Sin internet (guardado local)');
+  }
+};
+
+const save = () => {
+  try { localStorage.decom_aux_only_v2 = JSON.stringify(S); } catch (e) {}
+  draw();
+  syncRemote();
+};
+
+const loadRemote = async () => {
+  if (!sb) { setStatus('Modo local'); return; }
+  setStatus('Sincronizando datos...');
+  try {
+    const { data, error } = await sb.from('decom_state').select('data').eq('id', 'main').single();
+    if (!error && data?.data && Object.keys(data.data).length) {
+      S = { ...defaultState(), ...data.data };
+      S.customDates = S.customDates || [];
+      S.customDates.forEach(f => { if (!F.includes(f)) F.push(f); });
+      F.sort();
+      try { localStorage.decom_aux_only_v2 = JSON.stringify(S); } catch (e) {}
+      draw();
+      setStatus('Sincronizado con la nube');
+    } else if (!error && (!data?.data || !Object.keys(data.data).length)) {
+      await syncRemote();
+    } else if (error) {
+      console.error('Supabase load error:', error);
+      setStatus('Usando copia local (error de nube)');
+    }
+  } catch (err) {
+    console.error('Supabase load error:', err);
+    setStatus('Sin internet (usando copia local)');
+  }
+};
+
+const cal = (f, s) => {
+  const start = f.replace(/[-:]/g, '');
+  const end = new Date(new Date(f).getTime() + 7200000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, '');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America/Bogota&text=' + encodeURIComponent('Turno DECOM: ' + P[s][1]) + '&dates=' + start.replace('T', 'T') + '/' + end;
+};
+const puede = a => ['admin', 'vice'].includes(S.p[me].r) || (S.p[me].r === 'lider' && S.p[me].a === a) || (a === 2 && S.p[me].n === S.redesLider);
+const aprueba = a => puede(a) || S.p[me].r === 'gen';
+const hay = (f, a) => a !== 0 || new Date(f).getDay() === 0;
+
+function draw() {
+  if (me < 0) {
+    $('quien').innerHTML = $('nav').innerHTML = '';
+    $('v').innerHTML = '<section class="login"><h2>Ingresar</h2><div><input id="lu" placeholder="Tu nombre" autocomplete="username"><input id="lc" type="password" placeholder="Contraseña (solo con cargo)"><button data-login="1">Entrar</button></div><p id="le" class="w"></p><small>Los cambios se sincronizan automáticamente en la nube.</small></section>';
+    return;
+  }
+  const u = S.p[me], tabs = ['Mis turnos', 'Calendario'];
+  if (['admin', 'lider', 'vice'].includes(u.r) || u.n === S.redesLider) tabs.push('Armar');
+  if (u.r !== 'aux') tabs.push('Solicitudes');
+  if (['admin', 'vice', 'gen'].includes(u.r)) tabs.push('Equipo');
+  if (!tabs.includes(tab)) tab = tabs[0];
+  $('quien').innerHTML = `<span>${esc(u.n)}</span><button data-out="1">Salir</button>`;
+  $('nav').innerHTML = tabs.map(t => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}">${t}</button>`).join('');
+  let h = '';
+  if (tab === 'Mis turnos') {
+    F.forEach(f => P.forEach(([a, pn], s) => {
+      const k = f + '|' + s;
+      if (!hay(f, a) || S.t[k] !== u.n) return;
+      const q = S.q.find(x => x.k === k && x.de === u.n);
+      h += `<section><h2>${fecha(f)}</h2><p>${pn}${a === 2 ? ' · Redes sociales' : ''}</p><div class="row"><a class="b" target="_blank" rel="noopener" href="${cal(f, s)}">Agregar a mi calendario</a>${q && q.e === 'Pendiente' ? '<span class="w">Cambio pendiente</span>' : u.r === 'aux' ? '' : `<input id="m${k}" placeholder="¿Por qué no puedes?"><button data-pedir="${k}">Pedir cambio</button>`}</div>${q && q.e !== 'Pendiente' ? `<small>Última solicitud: ${q.e}</small>` : ''}</section>`;
+    }));
+    h = h || '<p>No tienes turnos asignados.</p>';
+  }
+  if (tab === 'Armar' && u.r === 'admin') {
+    h += `<section><h2>Agregar día y hora al calendario</h2><p>Como administrador general, puedes añadir cualquier fecha y hora del año. Luego podrás asignar los auxiliares en las áreas correspondientes.</p><div class="row"><label for="nuevaFecha">Fecha</label><input type="date" id="nuevaFecha" min="2027-01-01" max="2027-12-31"><label for="nuevaHora">Hora</label><input type="time" id="nuevaHora" value="19:00"><button data-adddate="1">Agregar fecha y hora</button></div><small>El calendario incluye todo 2027 y conserva los turnos recurrentes existentes.</small></section>`;
+  }
+  if (tab === 'Calendario' || tab === 'Armar') {
+    F.forEach(f => {
+      h += `<section><h2>${fecha(f)}</h2>`;
+      P.forEach(([a, pn], s) => {
+        if (!hay(f, a)) return;
+        const k = f + '|' + s, n = S.t[k] || '';
+        if (tab === 'Calendario') h += `<div class="calrow"><span>${pn}${a === 2 ? ' <small>(Redes sociales)</small>' : ''}</span><b>${esc(n || 'Sin asignar')}</b></div>`;
+        else if (puede(a)) {
+          const doble = n && P.some((x, o) => o !== s && hay(f, x[0]) && S.t[f + '|' + o] === n);
+          h += `<p class="row"><label>${pn}${a === 2 ? ' · Redes sociales' : ''}</label><select data-turno="${k}"><option value="">Sin asignar</option>${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === n ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select>${doble ? '<span class="w">Asignado dos veces</span>' : ''}</p>`;
+        }
+      });
+      h += '</section>';
+    });
+  }
+  if (tab === 'Solicitudes') {
+    S.q.forEach((q, j) => {
+      const [f, s] = q.k.split('|'), i = P[s]?.[0] ?? -1;
+      if (!aprueba(i)) return;
+      h += `<section><h2>${esc(q.de)}</h2><p>${fecha(f)}, ${P[s]?.[1] || 'Turno'}<br><small>${esc(q.m)}</small></p>${q.e === 'Pendiente' ? `<div class="row">Reemplazo <select id="r${j}">${S.p.filter(p => p.n !== q.de && p.r !== 'admin').map(p => `<option>${esc(p.n)}</option>`).join('')}</select><button data-ok="${j}">Aprobar</button><button data-no="${j}">Rechazar</button></div>` : q.e}</section>`;
+    });
+    h = h || '<p>No hay solicitudes pendientes.</p>';
+  }
+  if (tab === 'Equipo') {
+    const cargo = (key, role, area) => {
+      let selected = S.cargos?.[key] || (role === 'gen' ? S.p.find(p => p.r === 'gen')?.n : role === 'vice' ? S.p.find(p => p.r === 'vice')?.n : S.p.find(p => p.r === 'lider' && p.a === area)?.n) || '';
+      return `<div class="row"><label>${key === 'gen' ? 'Líder general' : key === 'vice' ? 'Vicepresidente' : key === 'redes' ? 'Redes sociales' : key === 'proyeccion' ? 'Proyección' : key === 'mediosDigitales' ? 'Medios digitales' : 'Transmisión'}</label><select id="cargo-${key}"><option value="">Sin seleccionar</option>${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === selected ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select><button data-savercargo="${key}">Guardar</button></div>`;
+    };
+    h = `<section><h2>Configuración del equipo</h2><p>Selecciona una persona fija para cada cargo o área. Los auxiliares se conservan en la lista; puedes asignarles un cargo aquí.</p>${cargo('gen', 'gen', -1)}${cargo('vice', 'vice', -1)}${cargo('redes', 'lider', 2)}${cargo('proyeccion', 'lider', 1)}${cargo('mediosDigitales', 'lider', 3)}${cargo('transmision', 'lider', 0)}</section><section><h2>Agregar persona</h2><div class="row"><input id="nn" placeholder="Nombre"><select id="na" aria-label="Área (solo para líderes)"><option value="-1">Auxiliar general</option>${A.map((a, i) => `<option value="${i}">${a}</option>`).join('')}</select><select id="nr"><option value="aux">Auxiliar general</option><option value="lider">Líder de área</option><option value="gen">Líder general</option><option value="vice">Vicepresidente</option></select><button data-add="1">Agregar</button></div></section>` + S.p.slice(1).map((p, j) => `<p class="row">${esc(p.n)} <small>(${{ aux: 'auxiliar general', gen: 'líder general', lider: 'líder de área', vice: 'vicepresidente' }[p.r] || p.r}${p.r === 'lider' ? ', ' + A[p.a] : ''})</small>${['admin', 'vice'].includes(u.r) && j + 1 !== me ? `<button data-del="${j + 1}">Eliminar</button>` : ''}</p>`).join('');
+  }
+  $('v').innerHTML = h;
+}
+
+document.addEventListener('click', e => {
+  const d = e.target.dataset || {};
+  if (d.login) {
+    const t = norm($('lu').value);
+    let m = S.p.filter(p => norm(p.n) === t);
+    if (!m.length && t) m = S.p.filter(p => norm(p.n).startsWith(t + ' '));
+    if (m.length > 1) { $('le').textContent = 'Hay varias personas con ese nombre: agrega tu apellido'; return; }
+    const i = S.p.indexOf(m[0]), c = i < 0 ? '' : ({ aux: '', admin: 'admin2027', vice: 'admin2027', gen: '1234', lider: '1234' }[S.p[i].r] ?? '1234');
+    if (i < 0 || (c && $('lc').value !== c)) { $('le').textContent = 'Nombre o contraseña incorrectos'; return; }
+    me = i; tab = 'Mis turnos'; draw();
+  }
+  if (d.out) { me = -1; draw(); }
+  if (d.tab) { tab = d.tab; draw(); }
+  if (d.pedir) { const m = $('m' + d.pedir)?.value.trim(); S.q.unshift({ k: d.pedir, de: S.p[me].n, m: m || 'Sin motivo', e: 'Pendiente' }); save(); }
+  if (d.ok) { const q = S.q[d.ok], r = $('r' + d.ok).value; if (!r) return; S.t[q.k] = r; q.e = 'Aprobada'; save(); }
+  if (d.no) { S.q[d.no].e = 'Rechazada'; save(); }
+  if (d.savercargo) {
+    const key = d.savercargo, name = $('cargo-' + key).value;
+    S.cargos = S.cargos || {};
+    const role = key === 'gen' ? 'gen' : key === 'vice' ? 'vice' : 'lider',
+      area = key === 'redes' ? 2 : key === 'proyeccion' ? 1 : key === 'mediosDigitales' ? 3 : key === 'transmision' ? 0 : -1;
+    const previous = S.cargos[key];
+    if (previous) {
+      const op = S.p.find(p => p.n === previous);
+      if (op && op.r !== 'admin') { op.r = 'aux'; op.a = -1; }
+    }
+    if (name) {
+      const person = S.p.find(p => p.n === name);
+      if (person) { person.r = role; person.a = area; S.cargos[key] = name; if (key === 'redes') S.redesLider = name; }
+    } else {
+      delete S.cargos[key];
+      if (key === 'redes') S.redesLider = '';
+    }
+    save();
+  }
+  if (d.savelead) {
+    const name = $('socialLead').value;
+    S.redesLider = name;
+    const old = S.p.find(p => p.r === 'lider' && p.a === 2);
+    if (old && old.n !== name) old.r = 'aux';
+    const person = S.p.find(p => p.n === name);
+    if (person) { person.r = 'lider'; person.a = 2; }
+    save();
+  }
+  if (d.add) {
+    const n = $('nn').value.trim();
+    if (n && !S.p.some(p => norm(p.n) === norm(n))) {
+      const a = +$('na').value, r = $('nr').value;
+      if (S.p[me].r === 'gen' && r !== 'aux') { e.target.textContent = 'Solo puedes agregar auxiliares'; return; }
+      if (r === 'lider' && a < 0) { e.target.textContent = 'Elige el área del líder'; return; }
+      S.p.push({ n, a: r === 'lider' ? a : -1, r });
+      if (r === 'gen') S.p.forEach(p => { if (p !== S.p[S.p.length - 1] && p.r === 'gen') p.r = 'aux'; });
+      save();
+    }
+  }
+  if (d.adddate) {
+    const date = $('nuevaFecha')?.value, time = $('nuevaHora')?.value;
+    if (!date || !time) { alert('Selecciona una fecha y una hora.'); return; }
+    if (date < '2027-01-01' || date > '2027-12-31') { alert('Selecciona una fecha del año 2027.'); return; }
+    const f = date + 'T' + time;
+    if (!F.includes(f)) {
+      F.push(f); F.sort();
+      S.customDates = S.customDates || [];
+      S.customDates.push(f);
+      P.forEach(([a], slot) => { S.t[f + '|' + slot] = ''; });
+      save();
+    } else {
+      alert('Esa fecha y hora ya está en el calendario.');
+    }
+  }
+  if (d.del) {
+    const b = e.target;
+    if (!b.dataset.ya) { b.dataset.ya = 1; b.textContent = 'Toca otra vez para eliminar'; return; }
+    const n = S.p[d.del].n;
+    S.p.splice(+d.del, 1);
+    if (+d.del < me) me--;
+    for (const k in S.t) if (S.t[k] === n) S.t[k] = '';
+    S.q = S.q.filter(q => q.de !== n);
+    if (S.redesLider === n) S.redesLider = '';
+    save();
+  }
+});
+
+$('v').addEventListener('change', e => {
+  const k = e.target.dataset.turno;
+  if (k) { S.t[k] = e.target.value; save(); }
+});
+
+draw();
+loadRemote();
+</script>
+</body>
+</html>
