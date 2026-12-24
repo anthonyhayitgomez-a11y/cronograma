@@ -45,14 +45,41 @@ label{font-weight:600}#v select{flex:1;min-width:145px}#v input{flex:1;min-width
 <script>
 const SB_URL = 'https://ldnbjvgahxfcolrfzqey.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkbmJqdmdhaHhmY29scmZ6cWV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMzAxMTksImV4cCI6MjExMzcwNjExOX0.UlU4icbNnO1u5nmB-PuMbXoMf2-ACbA_ZBDQfN9Rga4';
-const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+const sb = (window.supabase && SB_URL && SB_KEY) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 
-const A=['Transmisión','Proyección','Redes sociales','Medios digitales'];
-const P=[[0,'Computador (máster)'],[0,'Cámara 1'],[0,'Cámara 2'],[1,'Proyección'],[2,'Fotografía'],[2,'Historias'],[2,'Reels']];
-const H={2:['19:00'],4:['19:00'],6:['19:00'],0:['09:00','17:00']},F=[];
-// Calendario completo de 2027: martes, jueves y sábados a las 19:00; domingos a las 09:00 y 17:00.
-for(let i=0;i<365;i++){const d=new Date(2027,0,1,12);d.setDate(d.getDate()+i);const x=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');(H[d.getDay()]||[]).forEach(h=>F.push(x+'T'+h))}
-const AUXILIARES=['Angely Sofia Garza','Angie Ramírez','Danna Yeraldin López','Dayli Marcela López','Erick Santiago Garza','Ginna Malver','Jany Tatiana Gamboa','Johana Ramírez','Juan David Rodríguez','Kelly Omaña','Yurani Rodríguez','Katherin Rubio','Daniel Cortez','Jahandry Contreras','Giselle Alvares','Adriana Arias','Laura Bolivar','Anthony Gómez','Mileth Jahandry Contreras','Anthony Hayit Gómez','Laura Bolívar','Giselle Álvarez Velandia','Adriana Cárdenas Arias'];
+const A = ['Transmisión', 'Proyección', 'Redes sociales', 'Medios digitales'];
+const P = [
+  [0, 'Computador (máster)'],
+  [0, 'Cámara 1'],
+  [0, 'Cámara 2'],
+  [1, 'Proyección'],
+  [2, 'Fotografía'],
+  [2, 'Historias'],
+  [2, 'Reels']
+];
+const H = { 2: ['19:00'], 4: ['19:00'], 6: ['19:00'], 0: ['09:00', '17:00'] };
+
+const buildBaseDates = () => {
+  const list = [];
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(2027, 0, 1, 12);
+    d.setDate(d.getDate() + i);
+    const x = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    (H[d.getDay()] || []).forEach(h => list.push(x + 'T' + h));
+  }
+  return list;
+};
+
+let F = buildBaseDates();
+
+const AUXILIARES = [
+  'Angely Sofia Garza', 'Angie Ramírez', 'Danna Yeraldin López', 'Dayli Marcela López',
+  'Erick Santiago Garza', 'Ginna Malver', 'Jany Tatiana Gamboa', 'Johana Ramírez',
+  'Juan David Rodríguez', 'Kelly Omaña', 'Yurani Rodríguez', 'Katherin Rubio',
+  'Daniel Cortez', 'Jahandry Contreras', 'Giselle Alvares', 'Adriana Arias',
+  'Laura Bolivar', 'Anthony Gómez', 'Mileth Jahandry Contreras', 'Anthony Hayit Gómez',
+  'Laura Bolívar', 'Giselle Álvarez Velandia', 'Adriana Cárdenas Arias'
+];
 
 const defaultState = () => {
   const st = {
@@ -60,18 +87,32 @@ const defaultState = () => {
     t: {},
     q: [],
     customDates: [],
+    cargos: {},
+    redesLider: '',
     migratedSocial: 1
   };
-  F.forEach(f => P.forEach(([a], s) => {
+  buildBaseDates().forEach(f => P.forEach(([a], s) => {
     if (a !== 0 || new Date(f).getDay() === 0) st.t[f + '|' + s] = '';
   }));
   return st;
 };
 
+const refreshDates = () => {
+  const merged = new Set([...buildBaseDates(), ...(Array.isArray(S?.customDates) ? S.customDates : [])]);
+  F = Array.from(merged).sort();
+};
+
 let S;
 try { S = JSON.parse(localStorage.decom_aux_only_v2); } catch (e) {}
-if (!S) S = defaultState();
-// Migra el formato anterior: Proyección sigue en el turno 3 y las antiguas Historias pasan al turno Historias de Redes sociales.
+if (!S || typeof S !== 'object') S = defaultState();
+S = { ...defaultState(), ...S };
+S.p = Array.isArray(S.p) && S.p.length ? S.p : defaultState().p;
+S.t = S.t && typeof S.t === 'object' ? S.t : {};
+S.q = Array.isArray(S.q) ? S.q : [];
+S.customDates = Array.isArray(S.customDates) ? S.customDates : [];
+S.cargos = S.cargos && typeof S.cargos === 'object' ? S.cargos : {};
+S.redesLider = S.redesLider || '';
+
 if (!S.migratedSocial) {
   const nt = {};
   for (const [k, v] of Object.entries(S.t || {})) {
@@ -82,18 +123,26 @@ if (!S.migratedSocial) {
     else nt[k] = v;
   }
   S.t = nt;
-  S.p = (S.p || []).map(p => { if (p.r === 'lider' && p.a === 2) p.a = 2; return p; });
   S.migratedSocial = 1;
 }
-// Fechas/horas agregadas manualmente por el administrador general.
-S.customDates = S.customDates || [];
-S.customDates.forEach(f => { if (!F.includes(f)) F.push(f); });
-F.sort();
+
+refreshDates();
 
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 let me = -1, tab = 'Mis turnos';
-const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fecha = f => new Date(f).toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fecha = f => {
+  const dt = new Date(f.length === 16 ? f + ':00' : f);
+  return dt.toLocaleString('es-CO', {
+    timeZone: 'America/Bogota',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit'
+  });
+};
 const setStatus = txt => { const el = $('syncStatus'); if (el) el.textContent = txt; };
 
 const syncRemote = async () => {
@@ -118,6 +167,7 @@ const syncRemote = async () => {
 };
 
 const save = () => {
+  refreshDates();
   try { localStorage.decom_aux_only_v2 = JSON.stringify(S); } catch (e) {}
   draw();
   syncRemote();
@@ -127,12 +177,19 @@ const loadRemote = async () => {
   if (!sb) { setStatus('Modo local'); return; }
   setStatus('Sincronizando datos...');
   try {
-    const { data, error } = await sb.from('decom_state').select('data').eq('id', 'main').single();
-    if (!error && data?.data && Object.keys(data.data).length) {
-      S = { ...defaultState(), ...data.data };
-      S.customDates = S.customDates || [];
-      S.customDates.forEach(f => { if (!F.includes(f)) F.push(f); });
-      F.sort();
+    const { data, error } = await sb.from('decom_state').select('data').eq('id', 'main').maybeSingle();
+    if (!error && data?.data && typeof data.data === 'object' && Object.keys(data.data).length) {
+      S = {
+        ...defaultState(),
+        ...data.data,
+        p: Array.isArray(data.data.p) && data.data.p.length ? data.data.p : defaultState().p,
+        t: data.data.t && typeof data.data.t === 'object' ? data.data.t : {},
+        q: Array.isArray(data.data.q) ? data.data.q : [],
+        customDates: Array.isArray(data.data.customDates) ? data.data.customDates : [],
+        cargos: data.data.cargos && typeof data.data.cargos === 'object' ? data.data.cargos : {},
+        redesLider: data.data.redesLider || ''
+      };
+      refreshDates();
       try { localStorage.decom_aux_only_v2 = JSON.stringify(S); } catch (e) {}
       draw();
       setStatus('Sincronizado con la nube');
@@ -149,13 +206,19 @@ const loadRemote = async () => {
 };
 
 const cal = (f, s) => {
-  const start = f.replace(/[-:]/g, '');
-  const end = new Date(new Date(f).getTime() + 7200000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, '');
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America/Bogota&text=' + encodeURIComponent('Turno DECOM: ' + P[s][1]) + '&dates=' + start.replace('T', 'T') + '/' + end;
+  const cleanF = f.length === 16 ? f + ':00' : f;
+  const start = cleanF.replace(/[-:]/g, '');
+  const end = new Date(new Date(cleanF).getTime() + 7200000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, '');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America/Bogota&text=' + encodeURIComponent('Turno DECOM: ' + P[s][1]) + '&dates=' + start + '/' + end;
 };
-const puede = a => ['admin', 'vice'].includes(S.p[me].r) || (S.p[me].r === 'lider' && S.p[me].a === a) || (a === 2 && S.p[me].n === S.redesLider);
-const aprueba = a => puede(a) || S.p[me].r === 'gen';
-const hay = (f, a) => a !== 0 || new Date(f).getDay() === 0;
+
+const puede = a => me >= 0 && (['admin', 'vice'].includes(S.p[me].r) || (S.p[me].r === 'lider' && S.p[me].a === a) || (a === 2 && S.redesLider && S.p[me].n === S.redesLider));
+const aprueba = a => puede(a) || (me >= 0 && S.p[me].r === 'gen');
+const hay = (f, a) => {
+  if (a !== 0) return true;
+  const dt = new Date(f.length === 16 ? f + ':00' : f);
+  return dt.getDay() === 0 || S.customDates.includes(f);
+};
 
 function draw() {
   if (me < 0) {
@@ -164,54 +227,63 @@ function draw() {
     return;
   }
   const u = S.p[me], tabs = ['Mis turnos', 'Calendario'];
-  if (['admin', 'lider', 'vice'].includes(u.r) || u.n === S.redesLider) tabs.push('Armar');
+  if (['admin', 'lider', 'vice'].includes(u.r) || (S.redesLider && u.n === S.redesLider)) tabs.push('Armar');
   if (u.r !== 'aux') tabs.push('Solicitudes');
   if (['admin', 'vice', 'gen'].includes(u.r)) tabs.push('Equipo');
   if (!tabs.includes(tab)) tab = tabs[0];
   $('quien').innerHTML = `<span>${esc(u.n)}</span><button data-out="1">Salir</button>`;
   $('nav').innerHTML = tabs.map(t => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}">${t}</button>`).join('');
   let h = '';
+
   if (tab === 'Mis turnos') {
     F.forEach(f => P.forEach(([a, pn], s) => {
       const k = f + '|' + s;
       if (!hay(f, a) || S.t[k] !== u.n) return;
       const q = S.q.find(x => x.k === k && x.de === u.n);
-      h += `<section><h2>${fecha(f)}</h2><p>${pn}${a === 2 ? ' · Redes sociales' : ''}</p><div class="row"><a class="b" target="_blank" rel="noopener" href="${cal(f, s)}">Agregar a mi calendario</a>${q && q.e === 'Pendiente' ? '<span class="w">Cambio pendiente</span>' : u.r === 'aux' ? '' : `<input id="m${k}" placeholder="¿Por qué no puedes?"><button data-pedir="${k}">Pedir cambio</button>`}</div>${q && q.e !== 'Pendiente' ? `<small>Última solicitud: ${q.e}</small>` : ''}</section>`;
+      h += `<section><h2>${fecha(f)}</h2><p>${pn}${a === 2 ? ' · Redes sociales' : ''}</p><div class="row"><a class="b" target="_blank" rel="noopener" href="${cal(f, s)}">Agregar a mi calendario</a>${q && q.e === 'Pendiente' ? '<span class="w">Cambio pendiente</span>' : u.r === 'aux' ? '' : `<input id="m${esc(k)}" placeholder="¿Por qué no puedes?"><button data-pedir="${esc(k)}">Pedir cambio</button>`}</div>${q && q.e !== 'Pendiente' ? `<small>Última solicitud: ${esc(q.e)}</small>` : ''}</section>`;
     }));
     h = h || '<p>No tienes turnos asignados.</p>';
   }
+
   if (tab === 'Armar' && u.r === 'admin') {
     h += `<section><h2>Agregar día y hora al calendario</h2><p>Como administrador general, puedes añadir cualquier fecha y hora del año. Luego podrás asignar los auxiliares en las áreas correspondientes.</p><div class="row"><label for="nuevaFecha">Fecha</label><input type="date" id="nuevaFecha" min="2027-01-01" max="2027-12-31"><label for="nuevaHora">Hora</label><input type="time" id="nuevaHora" value="19:00"><button data-adddate="1">Agregar fecha y hora</button></div><small>El calendario incluye todo 2027 y conserva los turnos recurrentes existentes.</small></section>`;
   }
+
   if (tab === 'Calendario' || tab === 'Armar') {
     F.forEach(f => {
+      const slotsVisibles = P.filter(([a]) => hay(f, a) && (tab === 'Calendario' || puede(a)));
+      if (!slotsVisibles.length) return;
       h += `<section><h2>${fecha(f)}</h2>`;
-      P.forEach(([a, pn], s) => {
-        if (!hay(f, a)) return;
+      slotsVisibles.forEach(([a, pn]) => {
+        const s = P.findIndex(([area, nombre]) => area === a && nombre === pn);
         const k = f + '|' + s, n = S.t[k] || '';
-        if (tab === 'Calendario') h += `<div class="calrow"><span>${pn}${a === 2 ? ' <small>(Redes sociales)</small>' : ''}</span><b>${esc(n || 'Sin asignar')}</b></div>`;
-        else if (puede(a)) {
+        if (tab === 'Calendario') {
+          h += `<div class="calrow"><span>${pn}${a === 2 ? ' <small>(Redes sociales)</small>' : ''}</span><b>${esc(n || 'Sin asignar')}</b></div>`;
+        } else {
           const doble = n && P.some((x, o) => o !== s && hay(f, x[0]) && S.t[f + '|' + o] === n);
-          h += `<p class="row"><label>${pn}${a === 2 ? ' · Redes sociales' : ''}</label><select data-turno="${k}"><option value="">Sin asignar</option>${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === n ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select>${doble ? '<span class="w">Asignado dos veces</span>' : ''}</p>`;
+          h += `<p class="row"><label>${pn}${a === 2 ? ' · Redes sociales' : ''}</label><select data-turno="${esc(k)}"><option value="">Sin asignar</option>${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === n ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select>${doble ? '<span class="w">Asignado dos veces</span>' : ''}</p>`;
         }
       });
       h += '</section>';
     });
   }
+
   if (tab === 'Solicitudes') {
     S.q.forEach((q, j) => {
-      const [f, s] = q.k.split('|'), i = P[s]?.[0] ?? -1;
+      const [f, s] = q.k.split('|'), i = P[+s]?.[0] ?? -1;
       if (!aprueba(i)) return;
-      h += `<section><h2>${esc(q.de)}</h2><p>${fecha(f)}, ${P[s]?.[1] || 'Turno'}<br><small>${esc(q.m)}</small></p>${q.e === 'Pendiente' ? `<div class="row">Reemplazo <select id="r${j}">${S.p.filter(p => p.n !== q.de && p.r !== 'admin').map(p => `<option>${esc(p.n)}</option>`).join('')}</select><button data-ok="${j}">Aprobar</button><button data-no="${j}">Rechazar</button></div>` : q.e}</section>`;
+      h += `<section><h2>${esc(q.de)}</h2><p>${fecha(f)}, ${P[+s]?.[1] || 'Turno'}<br><small>${esc(q.m)}</small></p>${q.e === 'Pendiente' ? `<div class="row">Reemplazo <select id="r${j}">${S.p.filter(p => p.n !== q.de && p.r !== 'admin').map(p => `<option>${esc(p.n)}</option>`).join('')}</select><button data-ok="${j}">Aprobar</button><button data-no="${j}">Rechazar</button></div>` : esc(q.e)}</section>`;
     });
     h = h || '<p>No hay solicitudes pendientes.</p>';
   }
+
   if (tab === 'Equipo') {
     const cargo = (key, role, area) => {
-      let selected = S.cargos?.[key] || (role === 'gen' ? S.p.find(p => p.r === 'gen')?.n : role === 'vice' ? S.p.find(p => p.r === 'vice')?.n : S.p.find(p => p.r === 'lider' && p.a === area)?.n) || '';
-      return `<div class="row"><label>${key === 'gen' ? 'Líder general' : key === 'vice' ? 'Vicepresidente' : key === 'redes' ? 'Redes sociales' : key === 'proyeccion' ? 'Proyección' : key === 'mediosDigitales' ? 'Medios digitales' : 'Transmisión'}</label><select id="cargo-${key}"><option value="">Sin seleccionar</option>${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === selected ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select><button data-savercargo="${key}">Guardar</button></div>`;
+      const selected = S.cargos?.[key] || (role === 'gen' ? S.p.find(p => p.r === 'gen')?.n : role === 'vice' ? S.p.find(p => p.r === 'vice')?.n : S.p.find(p => p.r === 'lider' && p.a === area)?.n) || '';
+      const labelTxt = key === 'gen' ? 'Líder general' : key === 'vice' ? 'Vicepresidente' : key === 'redes' ? 'Redes sociales' : key === 'proyeccion' ? 'Proyección' : key === 'mediosDigitales' ? 'Medios digitales' : 'Transmisión';
+      return `<div class="row"><label>${labelTxt}</label><select id="cargo-${key}"><option value="">Sin seleccionar</option>${S.p.filter(p => p.r !== 'admin').map(p => `<option value="${esc(p.n)}" ${p.n === selected ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select><button data-savercargo="${key}">Guardar</button></div>`;
     };
-    h = `<section><h2>Configuración del equipo</h2><p>Selecciona una persona fija para cada cargo o área. Los auxiliares se conservan en la lista; puedes asignarles un cargo aquí.</p>${cargo('gen', 'gen', -1)}${cargo('vice', 'vice', -1)}${cargo('redes', 'lider', 2)}${cargo('proyeccion', 'lider', 1)}${cargo('mediosDigitales', 'lider', 3)}${cargo('transmision', 'lider', 0)}</section><section><h2>Agregar persona</h2><div class="row"><input id="nn" placeholder="Nombre"><select id="na" aria-label="Área (solo para líderes)"><option value="-1">Auxiliar general</option>${A.map((a, i) => `<option value="${i}">${a}</option>`).join('')}</select><select id="nr"><option value="aux">Auxiliar general</option><option value="lider">Líder de área</option><option value="gen">Líder general</option><option value="vice">Vicepresidente</option></select><button data-add="1">Agregar</button></div></section>` + S.p.slice(1).map((p, j) => `<p class="row">${esc(p.n)} <small>(${{ aux: 'auxiliar general', gen: 'líder general', lider: 'líder de área', vice: 'vicepresidente' }[p.r] || p.r}${p.r === 'lider' ? ', ' + A[p.a] : ''})</small>${['admin', 'vice'].includes(u.r) && j + 1 !== me ? `<button data-del="${j + 1}">Eliminar</button>` : ''}</p>`).join('');
+    h = `<section><h2>Configuración del equipo</h2><p>Selecciona una persona fija para cada cargo o área. Los auxiliares se conservan en la lista; puedes asignarles un cargo aquí.</p>${cargo('gen', 'gen', -1)}${cargo('vice', 'vice', -1)}${cargo('redes', 'lider', 2)}${cargo('proyeccion', 'lider', 1)}${cargo('mediosDigitales', 'lider', 3)}${cargo('transmision', 'lider', 0)}</section><section><h2>Agregar persona</h2><div class="row"><input id="nn" placeholder="Nombre"><select id="na" aria-label="Área (solo para líderes)"><option value="-1">Auxiliar general</option>${A.map((a, i) => `<option value="${i}">${a}</option>`).join('')}</select><select id="nr"><option value="aux">Auxiliar general</option><option value="lider">Líder de área</option><option value="gen">Líder general</option><option value="vice">Vicepresidente</option></select><button data-add="1">Agregar</button></div></section>` + S.p.slice(1).map((p, j) => `<p class="row">${esc(p.n)} <small>(${{ aux: 'auxiliar general', gen: 'líder general', lider: 'líder de área', vice: 'vicepresidente' }[p.r] || p.r}${p.r === 'lider' && A[p.a] ? ', ' + A[p.a] : ''})</small>${['admin', 'vice'].includes(u.r) && j + 1 !== me ? `<button data-del="${j + 1}">Eliminar</button>` : ''}</p>`).join('');
   }
   $('v').innerHTML = h;
 }
@@ -229,16 +301,29 @@ document.addEventListener('click', e => {
   }
   if (d.out) { me = -1; draw(); }
   if (d.tab) { tab = d.tab; draw(); }
-  if (d.pedir) { const m = $('m' + d.pedir)?.value.trim(); S.q.unshift({ k: d.pedir, de: S.p[me].n, m: m || 'Sin motivo', e: 'Pendiente' }); save(); }
-  if (d.ok) { const q = S.q[d.ok], r = $('r' + d.ok).value; if (!r) return; S.t[q.k] = r; q.e = 'Aprobada'; save(); }
-  if (d.no) { S.q[d.no].e = 'Rechazada'; save(); }
+  if (d.pedir) {
+    const inp = document.getElementById('m' + d.pedir);
+    const m = inp ? inp.value.trim() : '';
+    S.q.unshift({ k: d.pedir, de: S.p[me].n, m: m || 'Sin motivo', e: 'Pendiente' });
+    save();
+  }
+  if (d.ok) {
+    const q = S.q[+d.ok], r = $('r' + d.ok)?.value;
+    if (!q || !r) return;
+    S.t[q.k] = r;
+    q.e = 'Aprobada';
+    save();
+  }
+  if (d.no) {
+    if (S.q[+d.no]) { S.q[+d.no].e = 'Rechazada'; save(); }
+  }
   if (d.savercargo) {
     const key = d.savercargo, name = $('cargo-' + key).value;
     S.cargos = S.cargos || {};
     const role = key === 'gen' ? 'gen' : key === 'vice' ? 'vice' : 'lider',
       area = key === 'redes' ? 2 : key === 'proyeccion' ? 1 : key === 'mediosDigitales' ? 3 : key === 'transmision' ? 0 : -1;
     const previous = S.cargos[key];
-    if (previous) {
+    if (previous && previous !== name) {
       const op = S.p.find(p => p.n === previous);
       if (op && op.r !== 'admin') { op.r = 'aux'; op.a = -1; }
     }
@@ -251,15 +336,6 @@ document.addEventListener('click', e => {
     }
     save();
   }
-  if (d.savelead) {
-    const name = $('socialLead').value;
-    S.redesLider = name;
-    const old = S.p.find(p => p.r === 'lider' && p.a === 2);
-    if (old && old.n !== name) old.r = 'aux';
-    const person = S.p.find(p => p.n === name);
-    if (person) { person.r = 'lider'; person.a = 2; }
-    save();
-  }
   if (d.add) {
     const n = $('nn').value.trim();
     if (n && !S.p.some(p => norm(p.n) === norm(n))) {
@@ -267,7 +343,11 @@ document.addEventListener('click', e => {
       if (S.p[me].r === 'gen' && r !== 'aux') { e.target.textContent = 'Solo puedes agregar auxiliares'; return; }
       if (r === 'lider' && a < 0) { e.target.textContent = 'Elige el área del líder'; return; }
       S.p.push({ n, a: r === 'lider' ? a : -1, r });
-      if (r === 'gen') S.p.forEach(p => { if (p !== S.p[S.p.length - 1] && p.r === 'gen') p.r = 'aux'; });
+      if (r === 'gen') {
+        S.p.forEach(p => { if (p !== S.p[S.p.length - 1] && p.r === 'gen') p.r = 'aux'; });
+        S.cargos.gen = n;
+      }
+      if (r === 'vice') S.cargos.vice = n;
       save();
     }
   }
@@ -277,10 +357,8 @@ document.addEventListener('click', e => {
     if (date < '2027-01-01' || date > '2027-12-31') { alert('Selecciona una fecha del año 2027.'); return; }
     const f = date + 'T' + time;
     if (!F.includes(f)) {
-      F.push(f); F.sort();
-      S.customDates = S.customDates || [];
       S.customDates.push(f);
-      P.forEach(([a], slot) => { S.t[f + '|' + slot] = ''; });
+      P.forEach(([,], slot) => { S.t[f + '|' + slot] = ''; });
       save();
     } else {
       alert('Esa fecha y hora ya está en el calendario.');
@@ -289,12 +367,13 @@ document.addEventListener('click', e => {
   if (d.del) {
     const b = e.target;
     if (!b.dataset.ya) { b.dataset.ya = 1; b.textContent = 'Toca otra vez para eliminar'; return; }
-    const n = S.p[d.del].n;
-    S.p.splice(+d.del, 1);
-    if (+d.del < me) me--;
+    const idx = +d.del, n = S.p[idx].n;
+    S.p.splice(idx, 1);
+    if (idx < me) me--;
     for (const k in S.t) if (S.t[k] === n) S.t[k] = '';
     S.q = S.q.filter(q => q.de !== n);
     if (S.redesLider === n) S.redesLider = '';
+    for (const ck in S.cargos) if (S.cargos[ck] === n) delete S.cargos[ck];
     save();
   }
 });
