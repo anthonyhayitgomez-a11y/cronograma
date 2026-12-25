@@ -708,6 +708,8 @@ const enVentana = f => {
   const d = new Date(Date.now() + (24 - HORA_CAMBIO) * 3600000);
   d.setHours(0, 0, 0, 0);
   d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  const primera = new Date(2026, 11, 28); // semana en que empieza el cronograma
+  if (d < primera) d.setTime(primera.getTime());
   const fin = new Date(d);
   fin.setDate(fin.getDate() + 7 * SEMANAS_VISIBLES);
   const x = new Date(f);
