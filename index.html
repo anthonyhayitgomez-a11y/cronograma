@@ -90,6 +90,14 @@ header{padding:68px 14px 56px}
 .marca .linea{width:2px;align-self:stretch;background:rgba(255,255,255,.6);flex:none}
 .marca .texto p{margin:4px 0 0}
 @media(max-width:600px){.marca{gap:12px}.marca .logo-top{width:82px}.marca h1{font-size:2.1rem}.marca .texto p{font-size:.76rem}}
+/* Celular: azul puro, sin tono morado */
+@media(max-width:700px){
+body{--h1:#052a5e;--h2:#0a63c9;--ac:#0a58b5}
+header{background:linear-gradient(160deg,#052a5e,#0a63c9)!important}
+.login [data-login]{background:linear-gradient(135deg,#052a5e,#0a6fd6)!important}
+:root[data-theme=dark] body{--ac:#6cc0ff}
+}
+@media(max-width:700px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) body{--ac:#6cc0ff}}
 </style>
 </head>
 <body>
