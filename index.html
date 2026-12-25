@@ -43,7 +43,7 @@ small{color:var(--mu)}
 .w{color:var(--warn);font-weight:600}
 .ok{color:var(--ok);font-weight:600}
 .err{color:var(--err);font-weight:600}
-h2{font-size:1.06rem;margin:0 0 10px;color:var(--h1)}
+h2{font-size:1.06rem;margin:0 0 10px;color:var(--ac)}
 h3{font-size:.95rem;margin:14px 0 6px;color:var(--tx)}
 .calrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--ln)}
 .calrow:last-child{border-bottom:0}
@@ -971,10 +971,10 @@ function draw() {
   }
 
   const puedeEventos = ['admin', 'vice'].includes(u.r);
-  if (tab === 'Calendario') {
+  if (tab === 'Calendario' || tab === 'Mis turnos') {
     const prox = (S.eventos || []).filter(ev => new Date(ev.f) > Date.now() - 3 * 3600000).sort((a, b) => a.f.localeCompare(b.f));
-    let ev = prox.map(x => `<section><h2>📣 ${esc(x.titulo)}</h2><p>${new Date(x.f).toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })} · Para todos</p>${puedeEventos ? `<button type="button" data-evdel="${esc(x.id)}">Eliminar evento</button>` : ''}</section>`).join('');
-    if (puedeEventos) ev = `<section><h2>Nuevo evento para todos</h2><div class="row"><input id="evT" placeholder="Ej. Capacitación" maxlength="60"><input id="evF" type="datetime-local" aria-label="Fecha y hora"><button type="button" id="evAdd" class="on">Agregar evento</button></div></section>` + ev;
+    let ev = prox.map(x => `<section><h2>📣 ${esc(x.titulo)}</h2><p>${new Date(x.f).toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })} · Para todos</p>${puedeEventos && tab === 'Calendario' ? `<button type="button" data-evdel="${esc(x.id)}">Eliminar evento</button>` : ''}</section>`).join('');
+    if (puedeEventos && tab === 'Calendario') ev = `<section><h2>Nuevo evento para todos</h2><div class="row"><input id="evT" placeholder="Ej. Capacitación" maxlength="60"><input id="evF" type="datetime-local" aria-label="Fecha y hora"><button type="button" id="evAdd" class="on">Agregar evento</button></div></section>` + ev;
     h = ev + h;
   }
   $('v').innerHTML = h;
