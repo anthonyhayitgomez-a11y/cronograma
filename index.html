@@ -987,6 +987,7 @@ const openNotificationsModal = () => {
       <button type="button" id="closeModalBtn">Cerrar</button>
     </div>
     <p><small>Aquí aparecen las asignaciones y cambios de turno enviados a los integrantes.</small></p>
+    ${me >= 0 && S.p[me].r === 'admin' && list.length ? '<button type="button" id="clearNotifsBtn">Eliminar historial</button>' : ''}
     <div class="divider"></div>
     ${
       !list.length
@@ -1008,6 +1009,18 @@ const openNotificationsModal = () => {
     }
   `;
   modal.classList.add('open');
+  const borrar = $('clearNotifsBtn');
+  if (borrar) borrar.onclick = e => {
+    e.stopPropagation();
+    if (!borrar.dataset.ya) {
+      borrar.dataset.ya = '1';
+      borrar.textContent = 'Toca otra vez para eliminar todo';
+      return;
+    }
+    S.notifs = [];
+    save();
+    openNotificationsModal();
+  };
 };
 
 // Modal: Backend de notificaciones en tiempo real / Push / Webhook y claves
