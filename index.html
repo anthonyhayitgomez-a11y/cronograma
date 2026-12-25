@@ -66,6 +66,12 @@ section.login{margin-top:28px;padding:32px 24px;border:2px solid var(--ac);borde
 .login h2{font-size:1.9rem;font-weight:800;color:var(--ac);margin:0 0 6px}
 .login input{padding:15px 16px;font-size:1.05rem;border-width:2px;text-align:center}
 .login [data-login]{padding:16px;font-size:1.15rem;font-weight:800;margin-top:16px;border:0;color:#fff;background:linear-gradient(135deg,#2a2a7a,#5a4fe0);box-shadow:0 8px 20px rgba(74,69,196,.45)}
+/* Botones ordenados en celular */
+@media(max-width:600px){
+#quien,#nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#quien>*,#nav>*{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:46px;margin:0;padding:8px;font-size:.88rem}
+#nav>:last-child:nth-child(odd){grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -964,7 +970,30 @@ function draw() {
     </section>`;
   }
 
+  const puedeEventos = ['admin', 'vice'].includes(u.r);
+  if (tab === 'Calendario') {
+    const prox = (S.eventos || []).filter(ev => new Date(ev.f) > Date.now() - 3 * 3600000).sort((a, b) => a.f.localeCompare(b.f));
+    let ev = prox.map(x => `<section><h2>📣 ${esc(x.titulo)}</h2><p>${new Date(x.f).toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })} · Para todos</p>${puedeEventos ? `<button type="button" data-evdel="${esc(x.id)}">Eliminar evento</button>` : ''}</section>`).join('');
+    if (puedeEventos) ev = `<section><h2>Nuevo evento para todos</h2><div class="row"><input id="evT" placeholder="Ej. Capacitación" maxlength="60"><input id="evF" type="datetime-local" aria-label="Fecha y hora"><button type="button" id="evAdd" class="on">Agregar evento</button></div></section>` + ev;
+    h = ev + h;
+  }
   $('v').innerHTML = h;
+  if ($('evAdd')) $('evAdd').onclick = e => {
+    e.stopPropagation();
+    const titulo = $('evT').value.trim(), f = $('evF').value;
+    if (!titulo || !f || new Date(f) < new Date()) {
+      showToast('Falta información', 'Escribe el nombre y una fecha futura.', 'err');
+      return;
+    }
+    S.eventos = [...(S.eventos || []), { id: String(Date.now()), titulo, f }];
+    save();
+  };
+  document.querySelectorAll('[data-evdel]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    if (!b.dataset.ya) { b.dataset.ya = '1'; b.textContent = 'Toca otra vez para eliminar'; return; }
+    S.eventos = S.eventos.filter(x => x.id !== b.dataset.evdel);
+    save();
+  });
 }
 
 // Modal: Centro de notificaciones
