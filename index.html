@@ -690,6 +690,20 @@ const roleLabel = p => {
   return p.r === 'lider' && A[p.a] ? `${base} · ${A[p.a]}` : base;
 };
 
+// ===== CAMBIA AQUÍ =====
+const SEMANAS_VISIBLES = 2; // cuántas semanas se ven
+const HORA_CAMBIO = 20;     // domingo a las 20:00 pasa a la semana siguiente
+// =======================
+const enVentana = f => {
+  const d = new Date(Date.now() + (24 - HORA_CAMBIO) * 3600000);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  const fin = new Date(d);
+  fin.setDate(fin.getDate() + 7 * SEMANAS_VISIBLES);
+  const x = new Date(f);
+  return x >= d && x < fin;
+};
+
 function draw() {
   updateNotifBadge();
   if (me < 0) {
@@ -749,7 +763,7 @@ function draw() {
     let count = 0;
     F.forEach(f => P.forEach(([a, pn], s) => {
       const k = f + '|' + s;
-      if (!hay(f, a) || S.t[k] !== u.n) return;
+      if (!enVentana(f) || !hay(f, a) || S.t[k] !== u.n) return;
       count++;
       const q = S.q.find(x => x.k === k && x.de === u.n);
       h += `<section>
@@ -797,6 +811,7 @@ function draw() {
     const qNorm = norm(filterQuery);
 
     F.forEach(f => {
+      if (tab === 'Calendario' && !enVentana(f)) return;
       const fechaLegible = fecha(f);
       const slotsVisibles = P.filter(([a, pn], s) => {
         if (!hay(f, a)) return false;
@@ -818,9 +833,10 @@ function draw() {
         const k = f + '|' + s;
         const n = S.t[k] || '';
         if (tab === 'Calendario') {
+          if (!n) return;
           h += `<div class="calrow">
             <span><strong>${esc(pn)}</strong> <small>(${esc(A[a])})</small></span>
-            <b>${esc(n || 'Sin asignar')}</b>
+            <b>${esc(n)}</b>
           </div>`;
         } else {
           const doble = n && P.some((x, o) => o !== s && hay(f, x[0]) && S.t[f + '|' + o] === n);
