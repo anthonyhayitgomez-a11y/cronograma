@@ -316,24 +316,23 @@ const enableDevicePushForMe = async () => {
     return;
   }
 
-  let subJson = null;
-  if ('serviceWorker' in navigator && S.backend?.vapidPublicKey) {
-    try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg && reg.pushManager) {
-        const sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(S.backend.vapidPublicKey.trim())
-        });
-        subJson = sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
-      }
-    } catch (err) {
-      console.warn('Web Push subscribe warning:', err);
-    }
+  let ok = false;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array('BPd_Nfl7ecYQCOAKDzKCS23HxBKYvXvxFcDAx7gGIbzLk_QrTApkBTz96YnLkS75QyqhKBHpECArCoXopfG0zH4')
+    });
+    const { data } = await sb.rpc('decom_suscribir', { nombre: S.p[me].n, sub: sub.toJSON() });
+    ok = data === true;
+  } catch (err) {
+    console.warn('Web Push:', err);
   }
-
+  if (!ok) {
+    showToast('No se activaron', 'Revisa tu conexión e inténtalo otra vez. En iPhone, agrega primero la app a la pantalla de inicio.', 'err');
+    return;
+  }
   S.p[me].pushEnabled = true;
-  if (subJson) S.p[me].pushSub = subJson;
   save();
   showToast('Notificaciones activadas', `Listo, ${S.p[me].n}. Recibirás alertas cuando te asignen un turno.`, 'ok');
 };
@@ -757,7 +756,7 @@ function draw() {
             : 'Actívalas para recibir alertas en tu celular cuando un líder te asigne turno.'
         }</small>
       </div>
-      <button data-enable-push="1" class="${permState === 'granted' && u.pushEnabled ? 'ghost' : 'on'}">${permState === 'granted' && u.pushEnabled ? 'Notificaciones activas' : 'Activar en celular'}</button>
+      <button data-enable-push="1" class="${permState === 'granted' && u.pushEnabled ? 'ghost' : 'on'}">${permState === 'granted' && u.pushEnabled ? 'Volver a activar' : 'Activar en celular'}</button>
     </section>`;
 
     let count = 0;
