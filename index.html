@@ -67,7 +67,7 @@ label{font-weight:600}
 <header>
   <div class="top-actions">
     <button type="button" class="top-btn" id="btnNotifPanel" title="Centro de notificaciones">🔔 <span id="notifCount">0</span></button>
-    <button type="button" class="top-btn" id="btnBackendCfg" title="Configurar servidor de notificaciones y nube">⚙️</button>
+    <button type="button" class="top-btn" id="btnBackendCfg" title="Configuración">⚙️</button>
     <button type="button" class="top-btn" id="btnTheme" title="Cambiar tema claro/oscuro">🌓</button>
   </div>
   <h1>DECOM</h1>
@@ -1028,7 +1028,22 @@ const openBackendModal = () => {
   const modal = $('modalBackdrop');
   const card = $('modalCard');
   if (!modal || !card) return;
-  const canEdit = me >= 0 && ['admin', 'vice'].includes(S.p[me].r);
+  const canEdit = me >= 0 && S.p[me].r === 'admin';
+  if (!canEdit) {
+    card.innerHTML = `
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Configuración</h2>
+        <button type="button" id="closeModalBtn">Cerrar</button>
+      </div>
+      <p>${me >= 0 ? 'Activa los avisos para que te lleguen tus turnos al celular.' : 'Ingresa con tu nombre para activar los avisos de tus turnos.'}</p>
+      ${me >= 0 ? '<button type="button" id="cfgPushBtn" class="on">Activar notificaciones</button>' : ''}
+      <p><small>Si no suenan: en los ajustes del celular, abre las notificaciones de DECOM o de Chrome y activa el sonido.</small></p>
+    `;
+    modal.classList.add('open');
+    const b = $('cfgPushBtn');
+    if (b) b.onclick = e => { e.stopPropagation(); enableDevicePushForMe(); };
+    return;
+  }
 
   card.innerHTML = `
     <div class="row" style="justify-content:space-between">
