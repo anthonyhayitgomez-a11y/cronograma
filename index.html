@@ -720,9 +720,9 @@ const roleLabel = p => {
   const map = {
     admin: 'Administrador general',
     vice: 'Vicepresidente',
-    gen: 'Líder general',
+    gen: 'Presidente',
     lider: 'Líder de área',
-    aux: 'Auxiliar general'
+    aux: 'Auxiliar'
   };
   const base = map[p.r] || p.r;
   return p.r === 'lider' && A[p.a] ? `${base} · ${A[p.a]}` : base;
@@ -780,11 +780,11 @@ function draw() {
         <h2>Ingresar</h2>
         <div>
           <input id="lu" placeholder="Tu nombre completo" autocomplete="username">
-          <input id="lc" type="password" placeholder="Contraseña (solo con cargo)">
+          <input id="lc" type="password" placeholder="Contraseña">
           <button data-login="1">Entrar</button>
         </div>
         <p id="le" class="err"></p>
-        <small>Los turnos, solicitudes y notificaciones se sincronizan en tiempo real.</small>
+        
       </section>`;
     return;
   }
@@ -965,7 +965,7 @@ function draw() {
         S.p.find(p => p.r === 'lider' && p.a === area)?.n
       ) || '';
       const labelTxt =
-        key === 'gen' ? 'Líder general' :
+        key === 'gen' ? 'Presidente' :
         key === 'vice' ? 'Vicepresidente' :
         key === 'redes' ? 'Líder · Redes sociales' :
         key === 'proyeccion' ? 'Líder · Proyección' :
@@ -1001,9 +1001,9 @@ function draw() {
           ${A.map((a, i) => `<option value="${i}">${esc(a)}</option>`).join('')}
         </select>
         <select id="nr" aria-label="Rol">
-          <option value="aux">Auxiliar general</option>
+          <option value="aux">Auxiliar</option>
           <option value="lider">Líder de área</option>
-          <option value="gen">Líder general</option>
+          <option value="gen">Presidente</option>
           <option value="vice">Vicepresidente</option>
         </select>
         <button data-add="1" class="on">Agregar</button>
@@ -1190,7 +1190,7 @@ const openBackendModal = () => {
              <input type="text" id="cfgPassAdmin" value="" placeholder="Nueva clave" style="flex:1">
            </div>
            <div class="row">
-             <label style="flex:1">Líder general / Líder de área</label>
+             <label style="flex:1">Presidente / Líder de área</label>
              <input type="text" id="cfgPassLider" value="" placeholder="Nueva clave" style="flex:1">
            </div>`
         : '<p><small>Inicia sesión como Administrador o Vicepresidente para editar el backend y las claves.</small></p>'
