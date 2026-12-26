@@ -1101,13 +1101,36 @@ const openBackendModal = () => {
       </div>
       <p>${me >= 0 ? 'Activa los avisos para que te lleguen tus turnos al celular.' : 'Ingresa con tu nombre para activar los avisos de tus turnos.'}</p>
       ${me >= 0 ? '<button type="button" id="cfgPushBtn" class="on">Activar notificaciones</button>' : ''}
+      ${me >= 0 && S.p[me].r !== 'aux' ? '<div class="divider"></div><h2>Cambiar mi clave</h2><div class="row"><input type="password" id="miClave1" placeholder="Nueva clave" autocomplete="new-password"><input type="password" id="miClave2" placeholder="Repite la clave" autocomplete="new-password"><button type="button" id="miClaveBtn">Guardar clave</button></div><p class="w" id="miClaveMsg"></p>' : ''}
       <p><small>Si no suenan: en los ajustes del celular, abre las notificaciones de DECOM o de Chrome y activa el sonido.</small></p>
     `;
     modal.classList.add('open');
     const b = $('cfgPushBtn');
     if (b) b.onclick = e => { e.stopPropagation(); enableDevicePushForMe(); };
+    const guardar = $('miClaveBtn');
+    if (guardar) guardar.onclick = async e => {
+      e.stopPropagation();
+      const n1 = $('miClave1').value, msg = $('miClaveMsg');
+      if (n1.length < 4 || n1 === '1234') { msg.textContent = 'Usa al menos 4 caracteres y que no sea 1234.'; return; }
+      if (n1 !== $('miClave2').value) { msg.textContent = 'Las dos claves no coinciden.'; return; }
+      const { data } = await sb.rpc('decom_mi_clave', { nombre: S.p[me].n, clave, nueva: n1 });
+      if (data === true) { clave = n1; msg.textContent = 'Listo, tu clave quedó cambiada.'; }
+      else msg.textContent = 'No se pudo cambiar. Revisa tu conexión.';
+    };
     return;
   }
+  // Clave de cada líder (solo Administrador general)
+  queueMicrotask(() => {
+    const lideres = S.p.filter(p => p.r === 'lider' || p.r === 'gen');
+    card.insertAdjacentHTML('beforeend', `<div class="divider"></div><h2>Clave de un líder</h2><div class="row"><select id="asigP">${lideres.map(p => `<option value="${esc(p.n)}">${esc(p.n)}</option>`).join('')}</select><input type="text" id="asigC" placeholder="Clave nueva" autocomplete="off"><button type="button" id="asigBtn">Asignar clave</button></div><p class="w" id="asigMsg"></p>`);
+    $('asigBtn').onclick = async e => {
+      e.stopPropagation();
+      const persona = $('asigP').value, nueva = $('asigC').value, msg = $('asigMsg');
+      if (nueva.length < 4) { msg.textContent = 'Usa al menos 4 caracteres.'; return; }
+      const { data } = await sb.rpc('decom_asignar_clave', { nombre: S.p[me].n, clave, persona, nueva });
+      msg.textContent = data === true ? `Listo. La clave de ${persona} es: ${nueva}` : 'No se pudo asignar. Revisa tu conexión.';
+    };
+  });
 
   card.innerHTML = `
     <div class="row" style="justify-content:space-between">
