@@ -744,6 +744,33 @@ const enVentana = f => {
   return x >= d && x < fin;
 };
 
+// ===== Quién está conectado =====
+let canalPresencia = null, presenciaLista = false, yoConectado = null;
+const pintarOnline = () => {
+  const caja = $('online');
+  if (!caja) return;
+  const nombres = presenciaLista ? [...new Set(Object.values(canalPresencia.presenceState()).flat().map(p => p.nombre))].sort() : [];
+  caja.innerHTML = `<h2>Conectados ahora (${nombres.length})</h2>` + (nombres.map(n => `<div>🟢 ${esc(n)}</div>`).join('') || '<p>Cargando…</p>');
+};
+const actualizarPresencia = () => {
+  if (!sb) return;
+  if (!canalPresencia) {
+    canalPresencia = sb.channel('decom-presencia');
+    canalPresencia.on('presence', { event: 'sync' }, pintarOnline).subscribe(estado => {
+      presenciaLista = estado === 'SUBSCRIBED';
+      yoConectado = null;
+    });
+  }
+  if (!presenciaLista) return;
+  const nombre = me >= 0 && document.visibilityState === 'visible' ? S.p[me].n : null;
+  if (nombre === yoConectado) return;
+  yoConectado = nombre;
+  if (nombre) canalPresencia.track({ nombre });
+  else canalPresencia.untrack();
+};
+setInterval(actualizarPresencia, 3000);
+document.addEventListener('visibilitychange', actualizarPresencia);
+
 function draw() {
   updateNotifBadge();
   if (me < 0) {
@@ -1007,7 +1034,9 @@ function draw() {
     if (puedeEventos && tab === 'Calendario') ev = `<section><h2>Nuevo evento para todos</h2><div class="row"><input id="evT" placeholder="Ej. Capacitación" maxlength="60"><input id="evF" type="datetime-local" aria-label="Fecha y hora"><button type="button" id="evAdd" class="on">Agregar evento</button></div></section>` + ev;
     h = ev + h;
   }
+  if (tab === 'Equipo' && u.r === 'admin') h = '<section id="online"></section>' + h;
   $('v').innerHTML = h;
+  pintarOnline();
   if ($('evAdd')) $('evAdd').onclick = e => {
     e.stopPropagation();
     const titulo = $('evT').value.trim(), f = $('evF').value;
