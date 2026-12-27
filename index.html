@@ -701,6 +701,7 @@ const puede = a => {
   if (me < 0) return false;
   const u = S.p[me];
   if (['admin', 'vice'].includes(u.r)) return true;
+  if (a === 0) return false; // Transmisión: solo administrador y vicepresidente
   if (u.r === 'lider' && u.a === a) return true;
   if (a === 2 && S.redesLider && norm(u.n) === norm(S.redesLider)) return true;
   if (a === 2 && S.cargos?.redes && norm(u.n) === norm(S.cargos.redes)) return true;
@@ -711,7 +712,7 @@ const aprueba = a => puede(a) || (me >= 0 && S.p[me].r === 'gen');
 
 const hay = (f, a) => {
   const day = parseBogotaDate(f).getDay();
-  if (a === 0) return day === 0 || S.customDates.includes(f);
+  if (a === 0) return true;
   if (a === 3) return day === 0 || S.customDates.includes(f);
   return true;
 };
@@ -982,7 +983,7 @@ function draw() {
       </div>`;
     };
 
-    h += `<section>
+    if (['admin', 'vice'].includes(u.r)) h += `<section>
       <h2>Cargos y liderazgo por área</h2>
       <p><small>Asigna los responsables de cada área para que puedan armar turnos, aprobar cambios y notificar al equipo.</small></p>
       ${cargo('gen', 'gen', -1)}
