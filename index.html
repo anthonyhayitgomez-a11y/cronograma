@@ -936,6 +936,7 @@ function draw() {
       h += `<section>
         <div class="row" style="justify-content:space-between">
           <h2>${esc(q.de)}</h2>
+          ${u.r === 'admin' ? `<button type="button" data-qdel="${j}">Borrar</button>` : ''}
           <span class="${statusClass}">${esc(q.e)}</span>
         </div>
         <p>${fecha(f)} · <strong>${esc(P[+s]?.[1] || 'Turno')}</strong><br><small>Motivo: ${esc(q.m)}</small></p>
@@ -1035,8 +1036,16 @@ function draw() {
     h = ev + h;
   }
   if (tab === 'Equipo' && u.r === 'admin') h = '<section id="online"></section>' + h;
+  if (tab === 'Solicitudes' && u.r === 'admin' && (S.q || []).length) h = '<div class="row"><button type="button" data-qdel="todas">Borrar todas las solicitudes</button></div>' + h;
   $('v').innerHTML = h;
   pintarOnline();
+  document.querySelectorAll('[data-qdel]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    if (!b.dataset.ya) { b.dataset.ya = '1'; b.textContent = 'Toca otra vez para borrar'; return; }
+    if (b.dataset.qdel === 'todas') S.q = [];
+    else S.q.splice(Number(b.dataset.qdel), 1);
+    save();
+  });
   if ($('evAdd')) $('evAdd').onclick = e => {
     e.stopPropagation();
     const titulo = $('evT').value.trim(), f = $('evF').value;
